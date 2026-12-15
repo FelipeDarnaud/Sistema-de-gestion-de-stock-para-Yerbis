@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{14751724-38FD-4839-9264-BEA3674E2C14}</ProjectGuid>
+    <OutputType>Library</OutputType>
+    <AppDesignerFolder>Properties</AppDesignerFolder>
+    <RootNamespace>negocio</RootNamespace>
+    <AssemblyName>negocio</AssemblyName>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\Debug\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\Release\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Xml.Linq" />
+    <Reference Include="System.Data.DataSetExtensions" />
+    <Reference Include="Microsoft.CSharp" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Net.Http" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Acceso a datos\AccesoDatos.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Repositorios\Auditoria\AuditoriaAccesoRepository.cs" />
+    <Compile Include="Repositorios\Auditoria\AuditoriaRepository.cs" />
+    <Compile Include="Repositorios\Clientes\ClienteRepository.cs" />
+    <Compile Include="Repositorios\Ingresos\DetalleIngresoMercaderiaRepository.cs" />
+    <Compile Include="Repositorios\Ingresos\IngresoMercaderiaRepository.cs" />
+    <Compile Include="Repositorios\Productos\CategoriaRepository.cs" />
+    <Compile Include="Repositorios\Productos\ProductoRepository.cs" />
+    <Compile Include="Repositorios\Proveedores\ProveedorRepository.cs" />
+    <Compile Include="Repositorios\Seguridad\PermisoRepository.cs" />
+    <Compile Include="Repositorios\Seguridad\RolPermisoRepository.cs" />
+    <Compile Include="Repositorios\Seguridad\RolRepository.cs" />
+    <Compile Include="Repositorios\Seguridad\UsuarioRepository.cs" />
+    <Compile Include="Repositorios\Stock\DetalleMovimientoStockRepository.cs" />
+    <Compile Include="Repositorios\Stock\MovimientoStockRepository.cs" />
+    <Compile Include="Repositorios\Stock\TipoMovimientoRepository.cs" />
+    <Compile Include="Repositorios\Ventas\DetallePagoVentaRepository.cs" />
+    <Compile Include="Repositorios\Ventas\DetalleVentaRepository.cs" />
+    <Compile Include="Repositorios\Ventas\FormaPagoRepository.cs" />
+    <Compile Include="Repositorios\Ventas\VentaRepository.cs" />
+    <Compile Include="Servicios\Auditoria\AuditoriaAccesoService.cs" />
+    <Compile Include="Servicios\Auditoria\AuditoriaService.cs" />
+    <Compile Include="Servicios\Clientes\ClienteService.cs" />
+    <Compile Include="Servicios\Ingresos\DetalleIngresoMercaderiaService.cs" />
+    <Compile Include="Servicios\Ingresos\IngresoMercaderiaService.cs" />
+    <Compile Include="Servicios\Productos\CategoriaService.cs" />
+    <Compile Include="Servicios\Productos\ProductoService.cs" />
+    <Compile Include="Servicios\Proveedores\ProveedorService.cs" />
+    <Compile Include="Servicios\Seguridad\PermisoService.cs" />
+    <Compile Include="Servicios\Seguridad\RolPermisoService.cs" />
+    <Compile Include="Servicios\Seguridad\RolService.cs" />
+    <Compile Include="Servicios\Seguridad\GrupoUsuarioService.cs" />
+    <Compile Include="Servicios\Seguridad\UsuarioService.cs" />
+    <Compile Include="Servicios\Stock\DetalleMovimientoStockService.cs" />
+    <Compile Include="Servicios\Stock\MovimientoStockService.cs" />
+    <Compile Include="Servicios\Stock\TipoMovimientoService.cs" />
+    <Compile Include="Servicios\Ventas\DetallePagoVentaService.cs" />
+    <Compile Include="Servicios\Ventas\DetalleVentaService.cs" />
+    <Compile Include="Servicios\Ventas\FormaPagoService.cs" />
+    <Compile Include="Servicios\Ventas\VentaService.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\dominio\dominio.csproj">
+      <Project>{54dc758a-d37b-4579-bae2-cdd7d25f2562}</Project>
+      <Name>dominio</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>

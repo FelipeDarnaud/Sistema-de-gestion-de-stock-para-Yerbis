@@ -1,0 +1,178 @@
+﻿
+<%@ Master Language="C#" AutoEventWireup="true"
+    CodeBehind="SiteMaster.master.cs"
+    Inherits="GestionDeStock.SiteMaster" %>
+
+<!DOCTYPE html>
+<html lang="es">
+<head runat="server">
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <% if (Page.IsPostBack && int.TryParse(Request.Form["__SCROLLPOSITIONY"], out int posicionVertical) && posicionVertical > 0) { %>
+    <script>
+        // Espera a que exista el contenido antes de mostrar la posición restaurada.
+        (function () {
+            const raiz = document.documentElement;
+            raiz.style.visibility = "hidden";
+
+            document.addEventListener("DOMContentLoaded", function () {
+                try {
+                    const horizontal = document.getElementById("__SCROLLPOSITIONX");
+                    window.scrollTo({
+                        left: Number(horizontal && horizontal.value) || 0,
+                        top: <%= posicionVertical %>,
+                        behavior: "instant"
+                    });
+                } finally {
+                    raiz.style.visibility = "";
+                }
+            }, { once: true });
+        })();
+    </script>
+    <% } %>
+
+    <title>YerbisStock</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet" />
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
+          rel="stylesheet" />
+
+    <link href="<%= ResolveUrl("~/Content/css/site.css") %>"
+          rel="stylesheet" />
+
+    <asp:ContentPlaceHolder ID="HeadContent" runat="server">
+    </asp:ContentPlaceHolder>
+</head>
+
+<body>
+    <form id="form1" runat="server">
+
+        <header class="topbar">
+
+            <a class="brand" href="<%= ResolveUrl(GestionDeStock.SeguridadWeb.Inicio()) %>">
+                <i class="bi bi-boxes"></i>
+                <span>YerbisStock</span>
+            </a>
+
+            <nav class="module-nav">
+
+                <a id="navStock" runat="server"
+                   href="~/Paginas/Default.aspx" class="module-link">
+                    <i class="bi bi-box-seam"></i> Stock
+                </a>
+
+                <a id="navVentas" runat="server"
+                   href="~/Ventas/Default.aspx" class="module-link">
+                    <i class="bi bi-cart3"></i> Ventas
+                </a>
+
+            </nav>
+
+            <div class="dropdown">
+                <button type="button" class="btn btn-outline-light dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false">
+                    <i class="bi bi-person-circle me-1"></i>
+                    <%= Server.HtmlEncode(GestionDeStock.SeguridadWeb.UsuarioActual?.NombreUsuario) %>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <% if (GestionDeStock.SeguridadWeb.EsAdmin) { %>
+                    <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/Usuarios.aspx") %>'>Administrar usuarios</a></li>
+                    <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/Grupos.aspx") %>'>Administrar grupos</a></li>
+                    <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/AuditoriaAccesos.aspx") %>'>Auditoría de accesos</a></li>
+                    <li><hr class="dropdown-divider" /></li>
+                    <% } %>
+                    <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/CambiarClave.aspx") %>'>Cambiar contraseña</a></li>
+                    <li><asp:Button ID="btnCerrarSesion" runat="server" Text="Cerrar sesión" CssClass="dropdown-item"
+                        CausesValidation="false" OnClick="CerrarSesion_Click" /></li>
+                </ul>
+            </div>
+
+        </header>
+
+        <div class="app-layout">
+
+            <aside class="sidebar">
+
+                <div class="sidebar-heading">
+                    <asp:Literal ID="litMenuTitulo" runat="server" />
+                </div>
+
+                <!-- MENÚ STOCK -->
+                <asp:PlaceHolder ID="phStock" runat="server">
+
+                    <a href="~/Paginas/Default.aspx"
+                       id="linkDashboardStock" runat="server"
+                       class="side-link">
+                        <i class="bi bi-speedometer2"></i>
+                        Dashboard
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Paginas/Productos.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-box-seam"></i>
+                        Productos
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Paginas/Movimientos.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-arrow-left-right"></i>
+                        Movimientos de stock
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Paginas/IngresoStock.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-box-arrow-in-down"></i>
+                        Ingreso de mercadería
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Paginas/Proveedores.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-truck"></i>
+                        Proveedores
+                    </a>
+
+                </asp:PlaceHolder>
+
+                <!-- MENÚ VENTAS -->
+                <asp:PlaceHolder ID="phVentas" runat="server" Visible="false">
+
+                    <a href="~/Ventas/Default.aspx"
+                       id="linkDashboardVentas" runat="server"
+                       class="side-link">
+                        <i class="bi bi-speedometer2"></i>
+                        Dashboard
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Ventas/RegistrarVenta.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-cart-plus"></i>
+                        Registrar venta
+                    </a>
+
+                    <a href="<%= ResolveUrl("~/Ventas/HistorialVentas.aspx") %>"
+                       class="side-link">
+                        <i class="bi bi-receipt"></i>
+                        Historial de ventas
+                    </a>
+
+                </asp:PlaceHolder>
+
+            </aside>
+
+            <main class="main-content">
+
+                <asp:ContentPlaceHolder ID="MainContent" runat="server">
+                </asp:ContentPlaceHolder>
+
+            </main>
+
+        </div>
+
+    </form>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
