@@ -32,6 +32,8 @@ namespace GestionDeStock.Ventas
         }
         protected void Page_Load(object sender, EventArgs e)
         {
+            btnNuevoCliente.Visible = SeguridadWeb.PuedeAgregarClientes;
+            if (!SeguridadWeb.PuedeAgregarClientes) pnlNuevoCliente.Visible = false;
             if (!IsPostBack) Ejecutar(() => {
                 NuevaOperacion(); CargarProductos();
                 Opciones(ddlPago, new FormaPagoService().Listar().Where(p => p.Activo).ToList(), "IdFormaPago", "Nombre", "Seleccionar forma de pago");
@@ -75,11 +77,24 @@ namespace GestionDeStock.Ventas
         private void MostrarCarrito()
         {
             gvCarrito.DataSource = Carrito; gvCarrito.DataBind();
-            decimal subtotal = Carrito.Rows.Cast<System.Data.DataRow>().Sum(r => (decimal)r["Subtotal"]);
+            // El carrito y cada l?nea exponen el mismo subtotal a trav?s del Composite.
+            IComponenteVenta carrito = new GrupoDetallesVenta(DetallesCarrito());
+            decimal subtotal = carrito.Subtotal;
             decimal descuento = Math.Round(subtotal * Descuento() / 100, 2, MidpointRounding.AwayFromZero);
             litResumen.Text = "Subtotal: " + subtotal.ToString("C2") + " · Descuento: " + descuento.ToString("C2") + " · Total: " + (subtotal - descuento).ToString("C2");
             btnConfirmar.Enabled = Carrito.Rows.Count > 0;
         }
+        private IEnumerable<DetalleVenta> DetallesCarrito()
+        {
+            return Carrito.Rows.Cast<System.Data.DataRow>().Select(fila => new DetalleVenta
+            {
+                IdProducto = (int)fila["Id"],
+                Cantidad = (decimal)fila["Cantidad"],
+                PrecioUnitario = (decimal)fila["Precio"],
+                Subtotal = (decimal)fila["Subtotal"]
+            });
+        }
+
         protected void Agregar_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
@@ -123,12 +138,14 @@ namespace GestionDeStock.Ventas
         protected void Confirmar_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                if (!SeguridadWeb.PuedeRegistrarVentas)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para registrar ventas.");
                 string token = ViewState["Token"] as string;
                 if (token == null || Session["Venta:" + token] == null) throw new InvalidOperationException("La sesión de esta venta venció. Recargá la página antes de continuar.");
                 int anterior = (int)Session["Venta:" + token];
                 if (anterior > 0) { Carrito.Clear(); txtDescuento.Text = "0"; MostrarCarrito(); LimpiarCliente(); MostrarVenta(anterior); Avisar("Esta venta ya fue registrada. No se volvió a descontar stock.", true); return; }
                 var venta = new Venta(IdClienteSeleccionado(), SeguridadWeb.UsuarioActual.IdUsuario);
-                var detalles = Carrito.Rows.Cast<System.Data.DataRow>().Select(r => new DetalleVenta { IdProducto = (int)r["Id"], Cantidad = (decimal)r["Cantidad"], PrecioUnitario = (decimal)r["Precio"] }).ToList();
+                var detalles = DetallesCarrito().ToList();
                 int id = new VentaService().RegistrarConfirmada(venta, detalles, Id(ddlPago.SelectedValue), Descuento(), txtObservaciones.Text);
                 Session["Venta:" + token] = id;
                 Carrito.Clear(); txtDescuento.Text = "0"; txtObservaciones.Text = ""; LimpiarCliente(); NuevaOperacion(); MostrarCarrito(); MostrarVenta(id); CargarProductos();
@@ -186,6 +203,7 @@ namespace GestionDeStock.Ventas
 
         protected void NuevoCliente_Click(object sender, EventArgs e)
         {
+            if (!SeguridadWeb.PuedeAgregarClientes) return;
             string token = Guid.NewGuid().ToString("N");
             ViewState["AltaCliente"] = token;
             Session["AltaCliente:" + token] = 0;
@@ -198,6 +216,8 @@ namespace GestionDeStock.Ventas
         {
             Ejecutar(() =>
             {
+                if (!SeguridadWeb.PuedeAgregarClientes)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para agregar clientes.");
                 string token = ViewState["AltaCliente"] as string;
                 if (token == null || !(Session["AltaCliente:" + token] is int idPrevio))
                     throw new InvalidOperationException("Volvé a abrir el formulario de nuevo cliente.");

@@ -7,7 +7,8 @@ using System.Threading.Tasks;
 
 namespace dominio.Entidades.Ventas
 {
-    public class DetalleVenta
+    // Hoja del Composite: representa un solo producto de la venta.
+    public class DetalleVenta : IComponenteVenta
     {
         public int IdDetalleVenta { get; set; }
         public int IdVenta { get; set; }

@@ -21,7 +21,7 @@ namespace negocio.Acceso_a_datos
 
         // Constructor con la conexión que ya utilizabas
         public AccesoDatos()
-            : this(Environment.GetEnvironmentVariable("YERBIS_SQL_CONNECTION") ?? @"Server=.\SQLEXPRESS;Database=YerbisStock;Integrated Security=True")
+            : this(ConfiguracionConexion.Instancia.Cadena)
         {
         }
 
@@ -40,6 +40,11 @@ namespace negocio.Acceso_a_datos
         {
             comando.Parameters.Clear();
             comando.CommandText = consulta;
+        }
+
+        public void setearTiempoEspera(int segundos)
+        {
+            comando.CommandTimeout = segundos;
         }
 
         // Agregar parámetros

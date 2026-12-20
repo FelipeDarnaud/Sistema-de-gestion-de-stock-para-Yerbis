@@ -58,6 +58,7 @@
     <Compile Include="Entidades\Stock\MovimientoStock.cs" />
     <Compile Include="Entidades\Stock\TipoMovimiento.cs" />
     <Compile Include="Entidades\Ventas\DetallePagoVenta.cs" />
+    <Compile Include="Entidades\Ventas\ComponenteVenta.cs" />
     <Compile Include="Entidades\Ventas\DetalleVenta.cs" />
     <Compile Include="Entidades\Ventas\FormaPago.cs" />
     <Compile Include="Entidades\Ventas\Venta.cs" />

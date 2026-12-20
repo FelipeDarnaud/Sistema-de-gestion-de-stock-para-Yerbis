@@ -88,13 +88,13 @@
 </asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Editar" Visible="<%# GestionDeStock.SeguridadWeb.PuedeEditarCatalogoStock %>" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Editar" Visible="<%# GestionDeStock.SeguridadWeb.PuedeEditarProveedores %>" />
 </ItemTemplate>
 </asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="DesactivarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Desactivar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeCambiarEstadoStock && (bool)Eval("Activo") %>' OnClientClick="return confirm('¿Desactivar este proveedor?');" />
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ActivarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Activar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeCambiarEstadoStock && !(bool)Eval("Activo") %>' OnClientClick="return confirm('¿Activar este proveedor?');" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="DesactivarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Desactivar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeDesactivarProveedores && (bool)Eval("Activo") %>' OnClientClick="return confirm('¿Desactivar este proveedor?');" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ActivarProveedor" CommandArgument='<%# Eval("Id") %>' Text="Activar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeActivarProveedores && !(bool)Eval("Activo") %>' OnClientClick="return confirm('¿Activar este proveedor?');" />
 </ItemTemplate>
 </asp:TemplateField>
 </Columns>

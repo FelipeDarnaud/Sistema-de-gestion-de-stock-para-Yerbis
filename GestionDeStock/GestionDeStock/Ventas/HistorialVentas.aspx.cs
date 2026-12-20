@@ -20,6 +20,7 @@ namespace GestionDeStock.Ventas
         private Dictionary<int, string> formas;
         protected void Page_Load(object sender, EventArgs e)
         {
+            btnExportar.Visible = SeguridadWeb.PuedeExportarVentas;
             if (!IsPostBack) Ejecutar(() => {
                 Opciones(ddlPago, new FormaPagoService().Listar(), "IdFormaPago", "Nombre", "Todas las formas");
                 CargarListado();
@@ -92,6 +93,8 @@ namespace GestionDeStock.Ventas
         protected void Exportar_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                if (!SeguridadWeb.PuedeExportarVentas)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para exportar ventas.");
                 var lineas = new List<string> { "Numero;Fecha;Cliente;Unidades;Forma de pago;Subtotal;Descuento;Total;Estado" };
                 foreach (var v in Filtradas()) lineas.Add(string.Join(";", new[] { v.IdVenta.ToString(), v.Fecha.ToString("dd/MM/yyyy HH:mm"), Cliente(v), v.Detalles.Sum(d => d.Cantidad).ToString("0.###"), Pagos(v), v.Subtotal.ToString("0.00"), v.Descuento.ToString("0.00"), v.Total.ToString("0.00"), v.Estado }.Select(Csv)));
                 Response.Clear(); Response.ContentType = "text/csv"; Response.ContentEncoding = System.Text.Encoding.UTF8;

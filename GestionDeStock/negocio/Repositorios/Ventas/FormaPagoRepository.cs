@@ -9,52 +9,10 @@ using System.Threading.Tasks;
 
 namespace negocio.Repositorios.Ventas
 {
-    public class FormaPagoRepository
+    public class FormaPagoRepository : RepositorioLectura<FormaPago>
     {
-        public List<FormaPago> Listar()
-        {
-            List<FormaPago> lista = new List<FormaPago>();
-
-            using (AccesoDatos datos = new AccesoDatos())
-            {
-                datos.setearConsulta(
-                    "SELECT IdFormaPago, Nombre, Activo " +
-                    "FROM FormasPago ORDER BY Nombre"
-                );
-
-                datos.ejecutarLectura();
-
-                while (datos.Lector.Read())
-                {
-                    lista.Add(MapearFormaPago(datos.Lector));
-                }
-            }
-
-            return lista;
-        }
-
-        public FormaPago ObtenerPorId(int id)
-        {
-            FormaPago formaPago = null;
-
-            using (AccesoDatos datos = new AccesoDatos())
-            {
-                datos.setearConsulta(
-                    "SELECT IdFormaPago, Nombre, Activo " +
-                    "FROM FormasPago WHERE IdFormaPago = @Id"
-                );
-
-                datos.setearParametro("@Id", id);
-                datos.ejecutarLectura();
-
-                if (datos.Lector.Read())
-                {
-                    formaPago = MapearFormaPago(datos.Lector);
-                }
-            }
-
-            return formaPago;
-        }
+        protected override string ConsultaBase => "SELECT IdFormaPago, Nombre, Activo FROM FormasPago";
+        protected override string ColumnaId => "IdFormaPago";
 
         public int Agregar(FormaPago formaPago)
         {
@@ -102,7 +60,7 @@ namespace negocio.Repositorios.Ventas
             }
         }
 
-        private FormaPago MapearFormaPago(IDataReader lector)
+        protected override FormaPago Mapear(IDataRecord lector)
         {
             FormaPago formaPago = new FormaPago();
 

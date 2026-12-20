@@ -9,3 +9,4 @@ packages/
 *.ldf
 *.pubxml
 .env
+/Backups/

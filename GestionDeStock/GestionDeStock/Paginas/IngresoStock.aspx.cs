@@ -37,8 +37,38 @@ namespace GestionDeStock.Paginas
         }
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack) Ejecutar(() => { NuevaOperacion(); CargarOpcionesIngreso(); CargarListado(); MostrarCarrito(); });
+            phOperacion.Visible = SeguridadWeb.PuedeRegistrarIngresos || SeguridadWeb.PuedeSumarInventario || SeguridadWeb.PuedeDescontarInventario;
+            if (IsPostBack) return;
+            Ejecutar(() =>
+            {
+                CargarListado();
+                if (!phOperacion.Visible) return;
+                foreach (ListItem opcion in ddlOperacion.Items.Cast<ListItem>().Where(i => !OperacionPermitida(i.Value)).ToList())
+                    ddlOperacion.Items.Remove(opcion);
+                ViewState["Modo"] = ddlOperacion.SelectedValue;
+                phProveedor.Visible = phComprobante.Visible = phCosto.Visible = ddlOperacion.SelectedValue == "ingreso";
+                NuevaOperacion();
+                CargarOpcionesIngreso();
+                MostrarCarrito();
+            });
         }
+        private static bool OperacionPermitida(string operacion)
+        {
+            switch (operacion)
+            {
+                case "ingreso": return SeguridadWeb.PuedeRegistrarIngresos;
+                case "sumar": return SeguridadWeb.PuedeSumarInventario;
+                case "descontar": return SeguridadWeb.PuedeDescontarInventario;
+                default: return false;
+            }
+        }
+
+        private void ExigirOperacionHabilitada()
+        {
+            if (!OperacionPermitida(ddlOperacion.SelectedValue))
+                throw new InvalidOperationException("Tu grupo no tiene permiso para realizar esta operación.");
+        }
+
         private void CargarOpcionesIngreso()
         {
             CargarOpciones(ddlProveedor, new ProveedorService().Listar().Where(p => p.Activo).ToList(), "IdProveedor", "Nombre", "Seleccionar proveedor");
@@ -47,6 +77,7 @@ namespace GestionDeStock.Paginas
         protected void Operacion_Changed(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                ExigirOperacionHabilitada();
                 if (Carrito.Rows.Count > 0)
                 {
                     ddlOperacion.SelectedValue = (string)(ViewState["Modo"] ?? "ingreso");
@@ -70,6 +101,7 @@ namespace GestionDeStock.Paginas
         protected void Agregar_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                ExigirOperacionHabilitada();
                 var p = new ProductoService().ObtenerPorId(Id(ddlProducto.SelectedValue));
                 if (p == null || !p.Activo) throw new InvalidOperationException("El producto no existe o está inactivo.");
                 if (Carrito.Rows.Cast<System.Data.DataRow>().Any(r => (int)r["Id"] == p.IdProducto)) throw new ArgumentException("Ese producto ya está seleccionado. Quitalo de la lista para cambiar la cantidad o el costo.");
@@ -88,6 +120,7 @@ namespace GestionDeStock.Paginas
         protected void Confirmar_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                ExigirOperacionHabilitada();
                 string token = ViewState["Token"] as string;
                 if (token == null || Session["Ingreso:" + token] == null) throw new InvalidOperationException("La sesión de este ingreso venció. Recargá la página antes de continuar.");
                 int previo = (int)Session["Ingreso:" + token];
@@ -124,7 +157,14 @@ namespace GestionDeStock.Paginas
             if (e.CommandName != "VerIngreso" && e.CommandName != "ConfirmarPendiente") return;
             Ejecutar(() => {
                 int id = Id(e.CommandArgument.ToString());
-                if (e.CommandName == "ConfirmarPendiente") { new IngresoMercaderiaService().Confirmar(id); CargarListado(); CargarOpcionesIngreso(); Avisar("Ingreso confirmado y stock actualizado.", true); }
+                if (e.CommandName == "ConfirmarPendiente")
+                {
+                    if (!SeguridadWeb.PuedeConfirmarIngresosPendientes)
+                        throw new InvalidOperationException("Tu grupo no tiene permiso para confirmar ingresos pendientes.");
+                    new IngresoMercaderiaService().Confirmar(id);
+                    CargarListado(); CargarOpcionesIngreso();
+                    Avisar("Ingreso confirmado y stock actualizado.", true);
+                }
                 var ingreso = new IngresoMercaderiaService().ObtenerPorId(id);
                 if (ingreso == null) throw new InvalidOperationException("El ingreso ya no existe.");
                 var productos = new ProductoService().Listar().ToDictionary(p => p.IdProducto);

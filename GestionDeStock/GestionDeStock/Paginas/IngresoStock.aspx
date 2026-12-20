@@ -12,6 +12,7 @@
 <asp:Panel ID="pnlMensaje" runat="server" Visible="false" role="alert">
 <asp:Literal ID="litMensaje" runat="server" Mode="Encode" />
 </asp:Panel>
+<asp:PlaceHolder ID="phOperacion" runat="server">
 <div class="card border-0 shadow-sm mb-4"><div class="card-body">
 <asp:Label runat="server" AssociatedControlID="ddlOperacion" Text="Tipo de operación" CssClass="form-label" />
 <asp:DropDownList ID="ddlOperacion" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="Operacion_Changed">
@@ -96,6 +97,7 @@
 </div>
 </div>
 </div>
+</asp:PlaceHolder>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
 <h2 class="h5 fw-bold mb-3">Ingresos registrados</h2><p><a href="Movimientos.aspx">Ver historial de movimientos y ajustes</a></p>
@@ -117,7 +119,7 @@
 </asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ConfirmarPendiente" CommandArgument='<%# Eval("Id") %>' Text="Confirmar" Visible='<%# (string)Eval("Estado") == "Pendiente" %>' OnClientClick="return confirm('¿Confirmar este ingreso pendiente y actualizar el stock?');" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ConfirmarPendiente" CommandArgument='<%# Eval("Id") %>' Text="Confirmar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeConfirmarIngresosPendientes && (string)Eval("Estado") == "Pendiente" %>' OnClientClick="return confirm('¿Confirmar este ingreso pendiente y actualizar el stock?');" />
 </ItemTemplate>
 </asp:TemplateField>
 </Columns>

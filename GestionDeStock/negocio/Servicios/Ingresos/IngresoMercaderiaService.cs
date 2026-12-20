@@ -127,7 +127,7 @@ namespace negocio.Servicios.Ingresos
                 ingreso.Observaciones = ingreso.Observaciones.Trim();
         }
 
-        // ===== INICIO DEL PATRÓN STATE: confirmación de ingresos de Stock =====
+        // STATE: confirmación de ingresos de Stock
         public int RegistrarConfirmado(IngresoMercaderia ingreso, List<DetalleIngresoMercaderia> detalles)
         {
             // Una compra nueva empieza pendiente dentro del mismo flujo de confirmación.

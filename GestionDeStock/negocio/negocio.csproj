@@ -41,6 +41,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Acceso a datos\ConfiguracionConexion.cs" />
     <Compile Include="Acceso a datos\AccesoDatos.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <Compile Include="Repositorios\Auditoria\AuditoriaAccesoRepository.cs" />
@@ -62,6 +63,8 @@
     <Compile Include="Repositorios\Ventas\DetalleVentaRepository.cs" />
     <Compile Include="Repositorios\Ventas\FormaPagoRepository.cs" />
     <Compile Include="Repositorios\Ventas\VentaRepository.cs" />
+    <Compile Include="Repositorios\RepositorioLectura.cs" />
+    <Compile Include="Servicios\BackupService.cs" />
     <Compile Include="Servicios\Auditoria\AuditoriaAccesoService.cs" />
     <Compile Include="Servicios\Auditoria\AuditoriaService.cs" />
     <Compile Include="Servicios\Clientes\ClienteService.cs" />
@@ -76,6 +79,7 @@
     <Compile Include="Servicios\Seguridad\GrupoUsuarioService.cs" />
     <Compile Include="Servicios\Seguridad\UsuarioService.cs" />
     <Compile Include="Servicios\Stock\DetalleMovimientoStockService.cs" />
+    <Compile Include="Servicios\Stock\PanelStockFacade.cs" />
     <Compile Include="Servicios\Stock\MovimientoStockService.cs" />
     <Compile Include="Servicios\Stock\TipoMovimientoService.cs" />
     <Compile Include="Servicios\Ventas\DetallePagoVentaService.cs" />

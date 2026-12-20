@@ -15,7 +15,11 @@ namespace GestionDeStock.Paginas
     {
 
         private int Editando { get { return (int)(ViewState["Editando"] ?? 0); } set { ViewState["Editando"] = value; } }
-        protected void Page_Load(object sender, EventArgs e) { if (!IsPostBack) Ejecutar(CargarListado); }
+        protected void Page_Load(object sender, EventArgs e)
+        {
+            btnNuevo.Visible = SeguridadWeb.PuedeAgregarProveedores;
+            if (!IsPostBack) Ejecutar(CargarListado);
+        }
         private void CargarListado()
         {
             var lista = new ProveedorService().Listar();
@@ -31,18 +35,25 @@ namespace GestionDeStock.Paginas
         protected void gvProveedores_PageIndexChanging(object sender, GridViewPageEventArgs e) { Ejecutar(() => { gvProveedores.PageIndex = e.NewPageIndex; CargarListado(); }); }
         protected void Nuevo_Click(object sender, EventArgs e)
         {
-            Editando = 0; litTitulo.Text = "Nuevo proveedor";
-            txtNombre.Text = txtCuit.Text = txtTelefono.Text = txtEmail.Text = txtDireccion.Text = "";
-            IniciarEdicion(); pnlEdicion.Visible = true; txtNombre.Focus(); pnlDetalle.Visible = false;
+            Ejecutar(() =>
+            {
+                if (!SeguridadWeb.PuedeAgregarProveedores)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para agregar proveedores.");
+                Editando = 0; litTitulo.Text = "Nuevo proveedor";
+                txtNombre.Text = txtCuit.Text = txtTelefono.Text = txtEmail.Text = txtDireccion.Text = "";
+                IniciarEdicion(); pnlEdicion.Visible = true; txtNombre.Focus(); pnlDetalle.Visible = false;
+            });
         }
         protected void Proveedores_Command(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "EditarProveedor" && e.CommandName != "DesactivarProveedor" && e.CommandName != "ActivarProveedor" && e.CommandName != "DetalleProveedor") return;
             Ejecutar(() => {
-                if (e.CommandName == "EditarProveedor" && !SeguridadWeb.PuedeEditarCatalogoStock)
+                if (e.CommandName == "EditarProveedor" && !SeguridadWeb.PuedeEditarProveedores)
                     throw new InvalidOperationException("Tu grupo no tiene permiso para editar proveedores.");
-                if ((e.CommandName == "ActivarProveedor" || e.CommandName == "DesactivarProveedor") && !SeguridadWeb.PuedeCambiarEstadoStock)
-                    throw new InvalidOperationException("Tu grupo no tiene permiso para cambiar el estado.");
+                if (e.CommandName == "ActivarProveedor" && !SeguridadWeb.PuedeActivarProveedores)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para activar proveedores.");
+                if (e.CommandName == "DesactivarProveedor" && !SeguridadWeb.PuedeDesactivarProveedores)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para desactivar proveedores.");
                 var servicio = new ProveedorService(); var p = servicio.ObtenerPorId(Id(e.CommandArgument.ToString()));
                 if (p == null) throw new InvalidOperationException("El proveedor ya no existe.");
                 if (e.CommandName == "ActivarProveedor")
@@ -73,7 +84,9 @@ namespace GestionDeStock.Paginas
         {
             Ejecutar(() => {
                 var servicio = new ProveedorService();
-                if (Editando != 0 && !SeguridadWeb.PuedeEditarCatalogoStock)
+                if (Editando == 0 && !SeguridadWeb.PuedeAgregarProveedores)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para agregar proveedores.");
+                if (Editando != 0 && !SeguridadWeb.PuedeEditarProveedores)
                     throw new InvalidOperationException("Tu grupo no tiene permiso para editar proveedores.");
                 ValidarEdicion(); var p = Editando == 0 ? new dominio.Entidades.Proveedores.Proveedor() : servicio.ObtenerPorId(Editando);
                 if (p == null) throw new InvalidOperationException("El proveedor ya no existe.");

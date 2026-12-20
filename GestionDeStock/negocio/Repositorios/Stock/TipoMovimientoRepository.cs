@@ -9,50 +9,10 @@ using System.Threading.Tasks;
 
 namespace negocio.Repositorios.Stock
 {
-    public class TipoMovimientoRepository
+    public class TipoMovimientoRepository : RepositorioLectura<TipoMovimiento>
     {
-        public List<TipoMovimiento> Listar()
-        {
-            List<TipoMovimiento> lista = new List<TipoMovimiento>();
-
-            using (AccesoDatos datos = new AccesoDatos())
-            {
-                datos.setearConsulta(
-                    "SELECT IdTipoMovimiento, Nombre, Descripcion " +
-                    "FROM TiposMovimiento ORDER BY Nombre");
-
-                datos.ejecutarLectura();
-
-                while (datos.Lector.Read())
-                {
-                    lista.Add(MapearTipoMovimiento(datos.Lector));
-                }
-            }
-
-            return lista;
-        }
-
-        public TipoMovimiento ObtenerPorId(int id)
-        {
-            TipoMovimiento tipo = null;
-
-            using (AccesoDatos datos = new AccesoDatos())
-            {
-                datos.setearConsulta(
-                    "SELECT IdTipoMovimiento, Nombre, Descripcion " +
-                    "FROM TiposMovimiento WHERE IdTipoMovimiento = @Id");
-
-                datos.setearParametro("@Id", id);
-                datos.ejecutarLectura();
-
-                if (datos.Lector.Read())
-                {
-                    tipo = MapearTipoMovimiento(datos.Lector);
-                }
-            }
-
-            return tipo;
-        }
+        protected override string ConsultaBase => "SELECT IdTipoMovimiento, Nombre, Descripcion FROM TiposMovimiento";
+        protected override string ColumnaId => "IdTipoMovimiento";
 
         public int Agregar(TipoMovimiento tipo)
         {
@@ -91,7 +51,7 @@ namespace negocio.Repositorios.Stock
             }
         }
 
-        private TipoMovimiento MapearTipoMovimiento(IDataRecord registro)
+        protected override TipoMovimiento Mapear(IDataRecord registro)
         {
             TipoMovimiento tipo = new TipoMovimiento();
 

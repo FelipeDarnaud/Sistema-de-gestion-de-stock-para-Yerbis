@@ -102,13 +102,13 @@
 <asp:BoundField DataField="Estado" HeaderText="Estado" HtmlEncode="true" />
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarProducto" CommandArgument='<%# Eval("Id") %>' Text="Editar" Visible="<%# GestionDeStock.SeguridadWeb.PuedeEditarCatalogoStock %>" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarProducto" CommandArgument='<%# Eval("Id") %>' Text="Editar" Visible="<%# GestionDeStock.SeguridadWeb.PuedeEditarProductos %>" />
 </ItemTemplate>
 </asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="DesactivarProducto" CommandArgument='<%# Eval("Id") %>' Text="Desactivar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeCambiarEstadoStock && (bool)Eval("Activo") %>' OnClientClick="return confirm('¿Desactivar este producto?');" />
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ActivarProducto" CommandArgument='<%# Eval("Id") %>' Text="Activar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeCambiarEstadoStock && !(bool)Eval("Activo") %>' OnClientClick="return confirm('¿Activar este producto?');" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="DesactivarProducto" CommandArgument='<%# Eval("Id") %>' Text="Desactivar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeDesactivarProductos && (bool)Eval("Activo") %>' OnClientClick="return confirm('¿Desactivar este producto?');" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ActivarProducto" CommandArgument='<%# Eval("Id") %>' Text="Activar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeActivarProductos && !(bool)Eval("Activo") %>' OnClientClick="return confirm('¿Activar este producto?');" />
 </ItemTemplate>
 </asp:TemplateField>
 </Columns>

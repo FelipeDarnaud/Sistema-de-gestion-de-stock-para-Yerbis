@@ -81,6 +81,7 @@
                     <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/Usuarios.aspx") %>'>Administrar usuarios</a></li>
                     <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/Grupos.aspx") %>'>Administrar grupos</a></li>
                     <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/AuditoriaAccesos.aspx") %>'>Auditoría de accesos</a></li>
+                    <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/Backups.aspx") %>'>Copias de seguridad</a></li>
                     <li><hr class="dropdown-divider" /></li>
                     <% } %>
                     <li><a class="dropdown-item" href='<%= ResolveUrl("~/Administracion/CambiarClave.aspx") %>'>Cambiar contraseña</a></li>
@@ -145,11 +146,13 @@
                         Dashboard
                     </a>
 
+                    <% if (GestionDeStock.SeguridadWeb.PuedeRegistrarVentas) { %>
                     <a href="<%= ResolveUrl("~/Ventas/RegistrarVenta.aspx") %>"
                        class="side-link">
                         <i class="bi bi-cart-plus"></i>
                         Registrar venta
                     </a>
+                    <% } %>
 
                     <a href="<%= ResolveUrl("~/Ventas/HistorialVentas.aspx") %>"
                        class="side-link">

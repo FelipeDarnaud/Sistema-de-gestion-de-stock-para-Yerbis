@@ -2,6 +2,7 @@
     public partial class IngresoStock {
         protected global::System.Web.UI.WebControls.Panel pnlMensaje;
         protected global::System.Web.UI.WebControls.Literal litMensaje;
+        protected global::System.Web.UI.WebControls.PlaceHolder phOperacion;
         protected global::System.Web.UI.WebControls.DropDownList ddlOperacion;
         protected global::System.Web.UI.WebControls.PlaceHolder phProveedor;
         protected global::System.Web.UI.WebControls.DropDownList ddlProveedor;

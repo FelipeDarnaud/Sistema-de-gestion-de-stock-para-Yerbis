@@ -17,6 +17,7 @@ namespace GestionDeStock.Paginas
         private int Editando { get { return (int)(ViewState["Editando"] ?? 0); } set { ViewState["Editando"] = value; } }
         protected void Page_Load(object sender, EventArgs e)
         {
+            btnNuevo.Visible = SeguridadWeb.PuedeAgregarProductos;
             if (!IsPostBack) Ejecutar(() => {
                 CargarOpciones(ddlFiltroCategoria, new CategoriaService().Listar(), "IdCategoria", "Nombre", "Todas las categorías");
 
@@ -83,6 +84,8 @@ namespace GestionDeStock.Paginas
         protected void Nuevo_Click(object sender, EventArgs e)
         {
             Ejecutar(() => {
+                if (!SeguridadWeb.PuedeAgregarProductos)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para agregar productos.");
                 Editando = 0; litTitulo.Text = "Nuevo producto";
                 txtCodigo.Text = new ProductoService().ObtenerProximoCodigo();
                 txtNombre.Text = txtDescripcion.Text = "";
@@ -95,10 +98,12 @@ namespace GestionDeStock.Paginas
         {
             if (e.CommandName != "EditarProducto" && e.CommandName != "DesactivarProducto" && e.CommandName != "ActivarProducto") return;
             Ejecutar(() => {
-                if (e.CommandName == "EditarProducto" && !SeguridadWeb.PuedeEditarCatalogoStock)
+                if (e.CommandName == "EditarProducto" && !SeguridadWeb.PuedeEditarProductos)
                     throw new InvalidOperationException("Tu grupo no tiene permiso para editar productos.");
-                if ((e.CommandName == "ActivarProducto" || e.CommandName == "DesactivarProducto") && !SeguridadWeb.PuedeCambiarEstadoStock)
-                    throw new InvalidOperationException("Tu grupo no tiene permiso para cambiar el estado.");
+                if (e.CommandName == "ActivarProducto" && !SeguridadWeb.PuedeActivarProductos)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para activar productos.");
+                if (e.CommandName == "DesactivarProducto" && !SeguridadWeb.PuedeDesactivarProductos)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para desactivar productos.");
                 var servicio = new ProductoService(); var p = servicio.ObtenerPorId(Id(e.CommandArgument.ToString()));
                 if (p == null) throw new InvalidOperationException("El producto ya no existe.");
                 if (e.CommandName == "DesactivarProducto") { servicio.Desactivar(p.IdProducto); pnlEdicion.Visible = false; Avisar("Producto desactivado.", true); return; }
@@ -122,7 +127,9 @@ namespace GestionDeStock.Paginas
         {
             Ejecutar(() => {
                 var servicio = new ProductoService();
-                if (Editando != 0 && !SeguridadWeb.PuedeEditarCatalogoStock)
+                if (Editando == 0 && !SeguridadWeb.PuedeAgregarProductos)
+                    throw new InvalidOperationException("Tu grupo no tiene permiso para agregar productos.");
+                if (Editando != 0 && !SeguridadWeb.PuedeEditarProductos)
                     throw new InvalidOperationException("Tu grupo no tiene permiso para editar productos.");
                 ValidarEdicion(); var p = Editando == 0 ? new dominio.Entidades.Productos.Producto() : servicio.ObtenerPorId(Editando);
                 if (p == null) throw new InvalidOperationException("El producto ya no existe.");

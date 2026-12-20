@@ -75,6 +75,7 @@
     <Content Include="Administracion\Usuarios.aspx" />
     <Content Include="Administracion\CambiarClave.aspx" />
     <Content Include="Administracion\AccesoLimitado.aspx" />
+    <Content Include="Administracion\Backups.aspx" />
     <Content Include="Administracion\AuditoriaAccesos.aspx" />
     <None Include="Administracion\ConfigurarAdmin.ps1" />
     <None Include="Administracion\MigrarGrupos.sql" />

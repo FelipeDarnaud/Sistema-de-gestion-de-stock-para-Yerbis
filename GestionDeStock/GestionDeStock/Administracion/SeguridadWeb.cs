@@ -20,8 +20,21 @@ namespace GestionDeStock
         public static bool EsAdmin { get { return (bool?)HttpContext.Current.Items["EsAdmin"] == true; } }
         public static bool PuedeStock { get { return TienePermiso("STOCK"); } }
         public static bool PuedeVentas { get { return TienePermiso("VENTAS"); } }
-        public static bool PuedeEditarCatalogoStock { get { return PuedeStock && TienePermiso("EDITAR_CATALOGO_STOCK"); } }
-        public static bool PuedeCambiarEstadoStock { get { return TienePermiso("ACTIVAR_DESACTIVAR_STOCK"); } }
+        public static bool PuedeAgregarProductos => PuedeStock && TienePermiso("AGREGAR_PRODUCTOS_STOCK");
+        public static bool PuedeAgregarProveedores => PuedeStock && TienePermiso("AGREGAR_PROVEEDORES_STOCK");
+        public static bool PuedeEditarProductos => PuedeStock && TienePermiso("EDITAR_PRODUCTOS_STOCK");
+        public static bool PuedeEditarProveedores => PuedeStock && TienePermiso("EDITAR_PROVEEDORES_STOCK");
+        public static bool PuedeActivarProductos => PuedeStock && TienePermiso("ACTIVAR_PRODUCTOS_STOCK");
+        public static bool PuedeActivarProveedores => PuedeStock && TienePermiso("ACTIVAR_PROVEEDORES_STOCK");
+        public static bool PuedeDesactivarProductos => PuedeStock && TienePermiso("DESACTIVAR_PRODUCTOS_STOCK");
+        public static bool PuedeDesactivarProveedores => PuedeStock && TienePermiso("DESACTIVAR_PROVEEDORES_STOCK");
+        public static bool PuedeSumarInventario => PuedeStock && TienePermiso("SUMAR_INVENTARIO_STOCK");
+        public static bool PuedeDescontarInventario => PuedeStock && TienePermiso("DESCONTAR_INVENTARIO_STOCK");
+        public static bool PuedeConfirmarIngresosPendientes => PuedeStock && TienePermiso("CONFIRMAR_INGRESOS_PENDIENTES_STOCK");
+        public static bool PuedeRegistrarIngresos => PuedeStock && TienePermiso("REGISTRAR_INGRESOS_STOCK");
+        public static bool PuedeRegistrarVentas => PuedeVentas && TienePermiso("REGISTRAR_VENTAS");
+        public static bool PuedeAgregarClientes => PuedeRegistrarVentas && TienePermiso("AGREGAR_CLIENTES_VENTAS");
+        public static bool PuedeExportarVentas => PuedeVentas && TienePermiso("EXPORTAR_HISTORIAL_VENTAS");
 
         private static bool TienePermiso(string codigo)
         {

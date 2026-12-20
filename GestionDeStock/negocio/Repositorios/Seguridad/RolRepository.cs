@@ -110,6 +110,16 @@ namespace negocio.Repositorios.Seguridad
             }
         }
 
+        public void Activar(int id)
+        {
+            using (var datos = new AccesoDatos())
+            {
+                datos.setearConsulta("UPDATE Roles SET Activo = 1 WHERE IdRol = @Id AND Activo = 0");
+                datos.setearParametro("@Id", id);
+                datos.ejecutarAccion();
+            }
+        }
+
         private Rol MapearRol(IDataReader lector)
         {
             Rol rol = new Rol();

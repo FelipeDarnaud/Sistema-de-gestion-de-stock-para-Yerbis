@@ -79,6 +79,17 @@ namespace negocio.Servicios.Seguridad
             repositorio.Desactivar(id);
         }
 
+        public void Activar(int id)
+        {
+            Rol existente = ObtenerPorId(id);
+            if (existente == null)
+                throw new InvalidOperationException("El grupo no existe.");
+            if (existente.Activo)
+                throw new InvalidOperationException("El grupo ya está activo.");
+
+            repositorio.Activar(id);
+        }
+
         private void ValidarRol(Rol rol)
         {
             if (rol == null)

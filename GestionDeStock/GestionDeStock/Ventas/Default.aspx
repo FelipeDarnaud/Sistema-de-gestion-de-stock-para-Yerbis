@@ -13,7 +13,9 @@
 <asp:Literal ID="litMensaje" runat="server" Mode="Encode" />
 </asp:Panel>
 <div class="d-flex flex-wrap gap-2 mb-4">
+<% if (GestionDeStock.SeguridadWeb.PuedeRegistrarVentas) { %>
 <a href="RegistrarVenta.aspx" class="btn btn-success">Registrar venta</a>
+<% } %>
 <a href="HistorialVentas.aspx" class="btn btn-outline-secondary">Ver historial</a>
 </div>
 <p class="text-secondary">
