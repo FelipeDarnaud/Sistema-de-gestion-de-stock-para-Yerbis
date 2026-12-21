@@ -36,7 +36,7 @@
 <div class="col-12 col-md-4">
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
-<div class="text-secondary mb-2">Pendientes en el filtro</div>
+<div class="text-secondary mb-2">En proceso en el filtro</div>
 <div class="h2 fw-bold mb-0">
 <asp:Literal ID="litPendientes" runat="server" Text="—" />
 </div>
@@ -46,54 +46,53 @@
 </div>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Filtrar movimientos</h2>
-<div class="row g-3">
-<div class="col-12 col-md-6">
+<h2 class="h5 fw-bold mb-3">Historial de movimientos</h2>
+<asp:Panel runat="server" CssClass="lista-herramientas" DefaultButton="btnBuscar" data-filtro-automatico="true">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlTipo" CssClass="form-label" Text="Tipo de movimiento" />
-<asp:DropDownList ID="ddlTipo" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlTipo" runat="server" CssClass="form-select form-select-sm">
 </asp:DropDownList>
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtDesde" CssClass="form-label" Text="Desde" />
-<asp:TextBox ID="txtDesde" runat="server" CssClass="form-control" MaxLength="10" Text="" TextMode="Date" />
+<asp:TextBox ID="txtDesde" runat="server" CssClass="form-control form-control-sm" MaxLength="10" Text="" TextMode="Date" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtHasta" CssClass="form-label" Text="Hasta" />
-<asp:TextBox ID="txtHasta" runat="server" CssClass="form-control" MaxLength="10" Text="" TextMode="Date" />
+<asp:TextBox ID="txtHasta" runat="server" CssClass="form-control form-control-sm" MaxLength="10" Text="" TextMode="Date" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlEstado" CssClass="form-label" Text="Estado" />
-<asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="" Text="Todos" />
 <asp:ListItem Value="Confirmado" Text="Confirmado" />
-<asp:ListItem Value="Pendiente" Text="Pendiente" />
-<asp:ListItem Value="Anulado" Text="Anulado" />
+<asp:ListItem Value="Pendiente" Text="En proceso" />
+<asp:ListItem Value="Anulado" Text="Cancelado" />
 </asp:DropDownList>
 </div>
+<div class="lista-acciones">
+<asp:Button ID="btnBuscar" runat="server" data-aplicar-filtro="true" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-sm btn-success"  />
+<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-sm btn-outline-secondary"  />
 </div>
-<div class="d-flex gap-2 mt-3">
-<asp:Button ID="btnBuscar" runat="server" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-success"  />
-<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-outline-secondary"  />
-</div>
-</div>
-</div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Historial de movimientos</h2>
+</asp:Panel>
 <div class="table-responsive">
 <asp:GridView ID="gvMovimientos" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar." OnRowCommand="Movimientos_Command" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvMovimientos_PageIndexChanging">
 <HeaderStyle CssClass="table-light" />
 <PagerStyle CssClass="pagination-container" />
 <Columns>
-<asp:BoundField DataField="Id" HeaderText="N.º" HtmlEncode="true" />
+<asp:BoundField DataField="Referencia" HeaderText="Referencia" HtmlEncode="true" />
 <asp:BoundField DataField="Fecha" HeaderText="Fecha y hora" HtmlEncode="true" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
 <asp:BoundField DataField="Tipo" HeaderText="Tipo" HtmlEncode="true" />
 <asp:BoundField DataField="Motivo" HeaderText="Motivo" HtmlEncode="true" />
 <asp:BoundField DataField="Responsable" HeaderText="Responsable" HtmlEncode="true" />
-<asp:BoundField DataField="Estado" HeaderText="Estado" HtmlEncode="true" />
+<asp:TemplateField HeaderText="Estado"><ItemTemplate>
+    <span class='<%# (string)Eval("EstadoInterno") == "Confirmado" ? "estado estado--bien" : (string)Eval("EstadoInterno") == "Anulado" ? "estado estado--alerta" : "estado estado--espera" %>'><%#: Eval("Estado") %></span>
+</ItemTemplate></asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="VerMovimiento" CommandArgument='<%# Eval("Id") %>' Text="Ver detalle" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" Visible='<%# GestionDeStock.SeguridadWeb.PuedeVerDetalleMovimientos && Eval("Id") != null %>' CommandName="VerMovimiento" CommandArgument='<%# Eval("Id") %>' Text="Ver detalle" />
+<asp:HyperLink runat="server" CssClass="btn btn-sm btn-outline-secondary" Text="Ver pedido"
+    Visible='<%# GestionDeStock.SeguridadWeb.PuedeVerDetallePedidosStock && Eval("Id") == null && Eval("PedidoId") != null %>' NavigateUrl='<%# Eval("PedidoId", "PedidosStock.aspx?id={0}") %>' />
 </ItemTemplate>
 </asp:TemplateField>
 </Columns>

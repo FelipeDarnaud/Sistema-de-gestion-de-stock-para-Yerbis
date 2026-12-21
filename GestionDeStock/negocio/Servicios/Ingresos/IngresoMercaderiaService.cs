@@ -127,6 +127,19 @@ namespace negocio.Servicios.Ingresos
                 ingreso.Observaciones = ingreso.Observaciones.Trim();
         }
 
+        public int GuardarPedido(Guid token, IngresoMercaderia ingreso, List<DetalleIngresoMercaderia> detalles)
+        {
+            Validar(ingreso);
+            NormalizarDatos(ingreso);
+            ValidarDetallesConfirmacion(detalles);
+            return repository.GuardarPedido(token, ingreso, detalles);
+        }
+
+        public void CancelarPedido(int idIngreso, int revision)
+        {
+            repository.CancelarPedido(idIngreso, revision);
+        }
+
         // STATE: confirmación de ingresos de Stock
         public int RegistrarConfirmado(IngresoMercaderia ingreso, List<DetalleIngresoMercaderia> detalles)
         {
@@ -142,7 +155,7 @@ namespace negocio.Servicios.Ingresos
             });
         }
 
-        public void Confirmar(int idIngreso)
+        public void Confirmar(int idIngreso, int? revision = null)
         {
             var ingreso = ObtenerPorId(idIngreso);
             if (ingreso == null)
@@ -154,7 +167,7 @@ namespace negocio.Servicios.Ingresos
                 ValidarRelaciones(ingreso);
                 var detalles = new DetalleIngresoMercaderiaRepository().ListarPorIngreso(idIngreso);
                 ValidarDetallesConfirmacion(detalles);
-                repository.Confirmar(idIngreso);
+                repository.Confirmar(idIngreso, revision);
                 return idIngreso;
             });
         }

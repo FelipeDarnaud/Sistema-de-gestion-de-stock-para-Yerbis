@@ -55,12 +55,12 @@ namespace GestionDeStock.Paginas
                 && (ddlFiltroCategoria.SelectedValue == "" || p.IdCategoria.ToString() == ddlFiltroCategoria.SelectedValue)
                 && (ddlFiltroEstado.SelectedValue == "" || p.Activo == (ddlFiltroEstado.SelectedValue == "activo"))
                 && (ddlStock.SelectedValue == "" || ddlStock.SelectedValue == "normal" && p.StockActual > p.StockMinimo
-                    || ddlStock.SelectedValue == "bajo" && p.StockActual <= p.StockMinimo || ddlStock.SelectedValue == "cero" && p.StockActual == 0))
+                    || ddlStock.SelectedValue == "bajo" && p.StockActual <= p.StockMinimo || ddlStock.SelectedValue == "cero" && p.StockActual <= 0))
                 .OrderBy(p => NumeroCodigoYerbis(p.Codigo) ?? int.MaxValue)
                 .ThenBy(p => p.Codigo, StringComparer.OrdinalIgnoreCase)
                 .Select(p => new { Id = p.IdProducto, p.Codigo, p.Nombre, Categoria = categorias.ContainsKey(p.IdCategoria) ? categorias[p.IdCategoria] : "Sin categoría",
                     p.StockActual, p.StockMinimo, p.PrecioVentaActual, p.Activo,
-                    Estado = !p.Activo ? "Inactivo" : p.StockActual == 0 ? "Sin stock" : p.StockActual <= p.StockMinimo ? "Stock bajo" : "Normal" }).ToList();
+                    Estado = !p.Activo ? "Inactivo" : p.StockActual < 0 ? "Faltante" : p.StockActual == 0 ? "Sin stock" : p.StockActual <= p.StockMinimo ? "Stock bajo" : "Stock suficiente" }).ToList();
             litResultados.Text = lista.Count + " productos encontrados";
             int ultimaPagina = Math.Max(0, (lista.Count - 1) / gvProductos.PageSize);
             gvProductos.PageIndex = Math.Min(gvProductos.PageIndex, ultimaPagina);

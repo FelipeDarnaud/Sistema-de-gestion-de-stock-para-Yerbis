@@ -4,7 +4,7 @@ using System.Globalization;
 using System.IO;
 using negocio.Acceso_a_datos;
 
-namespace negocio.Servicios
+namespace negocio.Servicios.Administracion
 {
     public class BackupService
     {
@@ -63,13 +63,5 @@ ORDER BY b.backup_finish_date DESC, b.backup_set_id DESC;");
             }
             return historial;
         }
-    }
-
-    public class RegistroBackup
-    {
-        public DateTime Fecha { get; set; }
-        public string Archivo { get; set; }
-        public long Bytes { get; set; }
-        public bool Disponible { get; set; }
     }
 }

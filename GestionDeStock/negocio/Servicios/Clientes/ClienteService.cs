@@ -22,6 +22,12 @@ namespace negocio.Servicios.Clientes
             return repository.Listar();
         }
 
+        public List<Cliente> BuscarActivos(string texto)
+        {
+            texto = (texto ?? "").Trim();
+            return texto.Length >= 2 && texto.Length <= 200 ? repository.BuscarActivos(texto) : new List<Cliente>();
+        }
+
         public Cliente ObtenerPorId(int id)
         {
             if (id <= 0)

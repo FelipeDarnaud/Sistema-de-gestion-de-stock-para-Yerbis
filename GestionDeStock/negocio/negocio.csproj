@@ -63,8 +63,9 @@
     <Compile Include="Repositorios\Ventas\DetalleVentaRepository.cs" />
     <Compile Include="Repositorios\Ventas\FormaPagoRepository.cs" />
     <Compile Include="Repositorios\Ventas\VentaRepository.cs" />
-    <Compile Include="Repositorios\RepositorioLectura.cs" />
-    <Compile Include="Servicios\BackupService.cs" />
+    <Compile Include="Repositorios\Base\RepositorioLectura.cs" />
+    <Compile Include="Servicios\Administracion\BackupService.cs" />
+    <Compile Include="Servicios\Administracion\RegistroBackup.cs" />
     <Compile Include="Servicios\Auditoria\AuditoriaAccesoService.cs" />
     <Compile Include="Servicios\Auditoria\AuditoriaService.cs" />
     <Compile Include="Servicios\Clientes\ClienteService.cs" />
@@ -86,6 +87,7 @@
     <Compile Include="Servicios\Ventas\DetalleVentaService.cs" />
     <Compile Include="Servicios\Ventas\FormaPagoService.cs" />
     <Compile Include="Servicios\Ventas\VentaService.cs" />
+    <Compile Include="Servicios\Ventas\PedidoVentaService.cs" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\dominio\dominio.csproj">

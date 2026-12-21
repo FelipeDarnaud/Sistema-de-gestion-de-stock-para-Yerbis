@@ -24,7 +24,7 @@ namespace GestionDeStock.Ventas
             if (!IsPostBack) Ejecutar(() => {
                 Opciones(ddlPago, new FormaPagoService().Listar(), "IdFormaPago", "Nombre", "Todas las formas");
                 CargarListado();
-                if (!string.IsNullOrEmpty(Request.QueryString["id"])) MostrarDetalle(Id(Request.QueryString["id"]));
+                if (SeguridadWeb.PuedeVerDetalleHistorial && !string.IsNullOrEmpty(Request.QueryString["id"])) MostrarDetalle(Id(Request.QueryString["id"]));
             });
         }
         private void CargarNombres()
@@ -72,6 +72,8 @@ namespace GestionDeStock.Ventas
         protected void Ventas_Command(object sender, GridViewCommandEventArgs e) { if (e.CommandName == "VerVenta") Ejecutar(() => MostrarDetalle(Id(e.CommandArgument.ToString()))); }
         private void MostrarDetalle(int id)
         {
+            if (!SeguridadWeb.PuedeVerDetalleHistorial)
+                throw new InvalidOperationException("Tu grupo no puede consultar el detalle de las ventas.");
             CargarNombres(); var venta = new VentaService().ObtenerPorId(id);
             if (venta == null) throw new InvalidOperationException("La venta no existe.");
             var productos = new ProductoService().Listar().ToDictionary(p => p.IdProducto);

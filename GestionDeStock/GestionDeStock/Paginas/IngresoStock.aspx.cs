@@ -8,6 +8,7 @@ using negocio.Servicios.Proveedores;
 using negocio.Servicios.Ingresos;
 using negocio.Servicios.Stock;
 using negocio.Servicios.Seguridad;
+using dominio.Entidades.Ingresos;
 
 namespace GestionDeStock.Paginas
 {
@@ -35,28 +36,85 @@ namespace GestionDeStock.Paginas
             string token = Guid.NewGuid().ToString("N"); ViewState["Token"] = token;
             Session["Ingreso:" + token] = 0;
         }
+        private bool EsCompra => ddlOperacion.SelectedValue == "ingreso";
+        private int? ProveedorId
+        {
+            get { return ViewState["ProveedorId"] as int?; }
+            set { ViewState["ProveedorId"] = value; }
+        }
+        private int? PedidoId
+        {
+            get { return ViewState["PedidoId"] as int?; }
+            set { ViewState["PedidoId"] = value; }
+        }
+
         protected void Page_Load(object sender, EventArgs e)
         {
-            phOperacion.Visible = SeguridadWeb.PuedeRegistrarIngresos || SeguridadWeb.PuedeSumarInventario || SeguridadWeb.PuedeDescontarInventario;
+            phOperacion.Visible = SeguridadWeb.PuedeRegistrarIngresos || SeguridadWeb.PuedeSumarInventario ||
+                SeguridadWeb.PuedeDescontarInventario || (Request.QueryString["editar"] != null && SeguridadWeb.PuedeEditarPedidosStock);
             if (IsPostBack) return;
             Ejecutar(() =>
             {
-                CargarListado();
                 if (!phOperacion.Visible) return;
-                foreach (ListItem opcion in ddlOperacion.Items.Cast<ListItem>().Where(i => !OperacionPermitida(i.Value)).ToList())
+                if (!string.IsNullOrEmpty(Request.QueryString["editar"])) Precargar(Id(Request.QueryString["editar"]));
+                foreach (ListItem opcion in ddlOperacion.Items.Cast<ListItem>().Where(i => i.Value != "" && !OperacionPermitida(i.Value)).ToList())
                     ddlOperacion.Items.Remove(opcion);
-                ViewState["Modo"] = ddlOperacion.SelectedValue;
-                phProveedor.Visible = phComprobante.Visible = phCosto.Visible = ddlOperacion.SelectedValue == "ingreso";
+                if (!PedidoId.HasValue) litResponsable.Text = SeguridadWeb.UsuarioActual.NombreUsuario;
                 NuevaOperacion();
-                CargarOpcionesIngreso();
+                MostrarOperacion();
                 MostrarCarrito();
             });
         }
-        private static bool OperacionPermitida(string operacion)
+
+        protected void Page_PreRender(object sender, EventArgs e)
+        {
+            if (!phOperacion.Visible) return;
+            if (pnlBuscarProveedor.Visible && EsCompra && !ProveedorId.HasValue)
+            {
+                proveedoresBusqueda.DataSource = new ProveedorService().Listar().Where(p => p.Activo).OrderBy(p => p.Nombre);
+                proveedoresBusqueda.DataBind();
+            }
+            if (pnlCarrito.Visible)
+            {
+                productosBusqueda.DataSource = new ProductoService().Listar().Where(p => p.Activo).OrderBy(p => p.Codigo);
+                productosBusqueda.DataBind();
+            }
+        }
+
+        private void Precargar(int id)
+        {
+            if (!SeguridadWeb.PuedeEditarPedidosStock)
+                throw new InvalidOperationException("Tu grupo no tiene permiso para editar compras.");
+            var ingreso = new IngresoMercaderiaService().ObtenerPorId(id);
+            if (ingreso == null || ingreso.Estado != "Pendiente")
+                throw new InvalidOperationException("Solo se pueden editar los pedidos en camino.");
+            ddlOperacion.SelectedValue = "ingreso";
+            ddlOperacion.Enabled = false;
+            ViewState["Modo"] = "ingreso";
+            PedidoId = id;
+            ViewState["RevisionPedido"] = ingreso.RevisionPedido;
+            litTitulo.Text = "Editar pedido de stock #" + id;
+            litResponsable.Text = new UsuarioService().ObtenerPorId(ingreso.IdUsuario)?.NombreUsuario ?? "Responsable del pedido";
+            txtObservaciones.Text = ingreso.Observaciones;
+            var proveedor = new ProveedorService().ObtenerPorId(ingreso.IdProveedor);
+            if (proveedor != null && proveedor.Activo)
+            {
+                ProveedorId = proveedor.IdProveedor;
+                litProveedor.Text = proveedor.Nombre;
+            }
+            var productos = new ProductoService().Listar().ToDictionary(p => p.IdProducto);
+            foreach (var detalle in new DetalleIngresoMercaderiaService().ListarPorIngreso(id))
+            {
+                var producto = productos[detalle.IdProducto];
+                Carrito.Rows.Add(producto.IdProducto, producto.Codigo, producto.Nombre, detalle.Cantidad, detalle.CostoUnitario);
+            }
+        }
+
+        private bool OperacionPermitida(string operacion)
         {
             switch (operacion)
             {
-                case "ingreso": return SeguridadWeb.PuedeRegistrarIngresos;
+                case "ingreso": return PedidoId.HasValue ? SeguridadWeb.PuedeEditarPedidosStock : SeguridadWeb.PuedeRegistrarIngresos;
                 case "sumar": return SeguridadWeb.PuedeSumarInventario;
                 case "descontar": return SeguridadWeb.PuedeDescontarInventario;
                 default: return false;
@@ -69,113 +127,202 @@ namespace GestionDeStock.Paginas
                 throw new InvalidOperationException("Tu grupo no tiene permiso para realizar esta operación.");
         }
 
-        private void CargarOpcionesIngreso()
+        private void MostrarOperacion()
         {
-            CargarOpciones(ddlProveedor, new ProveedorService().Listar().Where(p => p.Activo).ToList(), "IdProveedor", "Nombre", "Seleccionar proveedor");
-            CargarOpciones(ddlProducto, new ProductoService().Listar().Where(p => p.Activo).Select(p => new { p.IdProducto, Nombre = p.Codigo + " · " + p.Nombre + " · Stock: " + p.StockActual.ToString("0.###") }).ToList(), "IdProducto", "Nombre", "Seleccionar producto");
+            pnlDatos.Visible = OperacionPermitida(ddlOperacion.SelectedValue);
+            phProveedor.Visible = EsCompra;
+            pnlProveedorElegido.Visible = pnlDatos.Visible && EsCompra && ProveedorId.HasValue;
+            pnlBuscarProveedor.Visible = pnlDatos.Visible && EsCompra && !ProveedorId.HasValue;
+            pnlCarrito.Visible = pnlDatos.Visible && (!EsCompra || ProveedorId.HasValue);
+            btnConfirmar.Text = PedidoId.HasValue ? "Guardar cambios" : EsCompra ? "Guardar pedido" : "Confirmar ajuste";
+            btnConfirmar.OnClientClick = EsCompra ? "" : "return confirm('¿Confirmar el ajuste y actualizar el stock?');";
+            litAyudaOperacion.Text = EsCompra ? "El stock se suma cuando confirmás la recepción en Pedidos de stock."
+                : "Al confirmar se actualiza el stock y se registra el movimiento.";
         }
+
         protected void Operacion_Changed(object sender, EventArgs e)
         {
-            Ejecutar(() => {
-                ExigirOperacionHabilitada();
+            Ejecutar(() =>
+            {
                 if (Carrito.Rows.Count > 0)
                 {
-                    ddlOperacion.SelectedValue = (string)(ViewState["Modo"] ?? "ingreso");
-                    throw new ArgumentException("Vaciá la selección antes de cambiar el tipo de operación.");
+                    ddlOperacion.SelectedValue = (string)(ViewState["Modo"] ?? "");
+                    throw new ArgumentException("Vaciá el carrito antes de cambiar el tipo de operación.");
                 }
+                if (ddlOperacion.SelectedValue != "") ExigirOperacionHabilitada();
                 ViewState["Modo"] = ddlOperacion.SelectedValue;
-                phProveedor.Visible = phComprobante.Visible = phCosto.Visible = ddlOperacion.SelectedValue == "ingreso";
+                ProveedorId = null;
+                MostrarOperacion();
                 MostrarCarrito();
             });
         }
-        private void MostrarCarrito()
-        {
-            gvCarrito.Columns[3].Visible = gvCarrito.Columns[4].Visible = ddlOperacion.SelectedValue == "ingreso";
-            gvCarrito.DataSource = Carrito; gvCarrito.DataBind();
-            litTotal.Text = "Total del ingreso: " + Carrito.Rows.Cast<System.Data.DataRow>().Sum(r => (decimal)r["Subtotal"]).ToString("C2");
-            if (ddlOperacion.SelectedValue != "ingreso")
-                litTotal.Text = "Unidades a " + (ddlOperacion.SelectedValue == "sumar" ? "sumar: " : "descontar: ") + Carrito.Rows.Cast<System.Data.DataRow>().Sum(r => (decimal)r["Cantidad"]).ToString("0.###");
-            btnConfirmar.Enabled = Carrito.Rows.Count > 0;
 
-        }
-        protected void Agregar_Click(object sender, EventArgs e)
+        protected void Proveedor_Click(object sender, EventArgs e)
         {
-            Ejecutar(() => {
-                ExigirOperacionHabilitada();
-                var p = new ProductoService().ObtenerPorId(Id(ddlProducto.SelectedValue));
-                if (p == null || !p.Activo) throw new InvalidOperationException("El producto no existe o está inactivo.");
-                if (Carrito.Rows.Cast<System.Data.DataRow>().Any(r => (int)r["Id"] == p.IdProducto)) throw new ArgumentException("Ese producto ya está seleccionado. Quitalo de la lista para cambiar la cantidad o el costo.");
-                decimal cantidad = Numero(txtCantidad.Text, "Cantidad", 3), costo = ddlOperacion.SelectedValue == "ingreso" ? Numero(txtCosto.Text, "Costo", 2) : 0;
-                if (cantidad == 0) throw new ArgumentException("La cantidad debe ser mayor que cero.");
-                if (cantidad * costo >= 10000000000000000m) throw new ArgumentException("El subtotal es demasiado grande.");
-                Carrito.Rows.Add(p.IdProducto, p.Codigo, p.Nombre, cantidad, costo); MostrarCarrito();
+            Ejecutar(() =>
+            {
+                if (!EsCompra || !OperacionPermitida("ingreso"))
+                    throw new InvalidOperationException("Elegí primero la operación de compra.");
+                var proveedor = new ProveedorService().ObtenerPorId(Id(proveedorElegido.Value));
+                if (proveedor == null || !proveedor.Activo)
+                    throw new InvalidOperationException("El proveedor ya no está disponible.");
+                ProveedorId = proveedor.IdProveedor;
+                litProveedor.Text = proveedor.Nombre;
+                proveedorElegido.Value = txtBuscarProveedor.Text = "";
+                MostrarOperacion();
+                MostrarCarrito();
             });
         }
+
+        protected void CambiarProveedor_Click(object sender, EventArgs e)
+        {
+            Ejecutar(() =>
+            {
+                ExigirOperacionHabilitada();
+                AplicarCarrito();
+                ProveedorId = null;
+                MostrarOperacion();
+            });
+        }
+
+        private void MostrarCarrito()
+        {
+            gvCarrito.Columns[3].Visible = gvCarrito.Columns[4].Visible = EsCompra;
+            if (!pnlCarrito.Visible) return;
+            pnlCarrito.Attributes["data-carrito"] = EsCompra ? "compra" : ddlOperacion.SelectedValue;
+            var stock = new ProductoService().Listar().ToDictionary(p => p.IdProducto, p => p.StockActual);
+            var filas = Carrito.Rows.Cast<System.Data.DataRow>().Select(r => new {
+                Id = (int)r["Id"], Codigo = r["Codigo"], Nombre = r["Nombre"],
+                Cantidad = (decimal)r["Cantidad"], Costo = (decimal)r["Costo"], Subtotal = (decimal)r["Subtotal"],
+                StockActual = stock.TryGetValue((int)r["Id"], out decimal disponible) ? disponible : 0m
+            }).ToList();
+            gvCarrito.DataSource = filas;
+            gvCarrito.DataBind();
+            litTotal.Text = EsCompra ? "Costo total del pedido: " + filas.Sum(r => r.Subtotal).ToString("C2")
+                : "Unidades a " + (ddlOperacion.SelectedValue == "sumar" ? "sumar: " : "descontar: ") + filas.Sum(r => r.Cantidad).ToString("0.###");
+            btnConfirmar.Enabled = filas.Count > 0;
+        }
+
+        private void AplicarCarrito(int? omitir = null)
+        {
+            var cambios = new List<Tuple<System.Data.DataRow, decimal, decimal>>();
+            foreach (GridViewRow fila in gvCarrito.Rows)
+            {
+                int id = (int)gvCarrito.DataKeys[fila.RowIndex].Value;
+                if (id == omitir) continue;
+                decimal cantidad = Numero(((TextBox)fila.FindControl("cantidadFila")).Text, "Cantidad", 3);
+                decimal costo = EsCompra ? Numero(((TextBox)fila.FindControl("costoFila")).Text, "Costo unitario", 2) : 0m;
+                if (cantidad <= 0) throw new ArgumentException("La cantidad tiene que ser mayor que cero.");
+                if (costo > 0 && cantidad >= 10000000000000000m / costo)
+                    throw new ArgumentException("El subtotal supera el máximo permitido.");
+                var item = Carrito.Rows.Cast<System.Data.DataRow>().Single(r => (int)r["Id"] == id);
+                cambios.Add(Tuple.Create(item, cantidad, costo));
+            }
+            foreach (var cambio in cambios)
+            {
+                cambio.Item1["Cantidad"] = cambio.Item2;
+                cambio.Item1["Costo"] = cambio.Item3;
+            }
+        }
+
+        protected void Agregar_Click(object sender, EventArgs e)
+        {
+            Ejecutar(() =>
+            {
+                ExigirOperacionHabilitada();
+                if (EsCompra && !ProveedorId.HasValue) throw new ArgumentException("Seleccioná un proveedor.");
+                AplicarCarrito();
+                var producto = new ProductoService().ObtenerPorId(Id(productoElegido.Value));
+                if (producto == null || !producto.Activo)
+                    throw new InvalidOperationException("El producto ya no está disponible.");
+                var fila = Carrito.Rows.Cast<System.Data.DataRow>().SingleOrDefault(r => (int)r["Id"] == producto.IdProducto);
+                if (fila == null)
+                    Carrito.Rows.Add(producto.IdProducto, producto.Codigo, producto.Nombre, 1m, EsCompra ? producto.CostoActual : 0m);
+                else
+                    fila["Cantidad"] = (decimal)fila["Cantidad"] + 1m;
+                productoElegido.Value = txtBuscarProducto.Text = "";
+                MostrarCarrito();
+                txtBuscarProducto.Focus();
+            });
+        }
+
         protected void Carrito_Command(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "QuitarProducto") return;
-            Ejecutar(() => { int id = Id(e.CommandArgument.ToString()); var fila = Carrito.Rows.Cast<System.Data.DataRow>().FirstOrDefault(r => (int)r["Id"] == id); if (fila != null) Carrito.Rows.Remove(fila); MostrarCarrito(); });
+            Ejecutar(() =>
+            {
+                ExigirOperacionHabilitada();
+                int id = Id(e.CommandArgument.ToString());
+                AplicarCarrito(id);
+                var fila = Carrito.Rows.Cast<System.Data.DataRow>().SingleOrDefault(r => (int)r["Id"] == id);
+                if (fila != null) Carrito.Rows.Remove(fila);
+                MostrarCarrito();
+            });
         }
-        protected void Vaciar_Click(object sender, EventArgs e) { Carrito.Clear(); MostrarCarrito(); }
+
+        protected void Vaciar_Click(object sender, EventArgs e)
+        {
+            Ejecutar(() => { ExigirOperacionHabilitada(); Carrito.Clear(); MostrarCarrito(); });
+        }
+
         protected void Confirmar_Click(object sender, EventArgs e)
         {
-            Ejecutar(() => {
+            Ejecutar(() =>
+            {
                 ExigirOperacionHabilitada();
                 string token = ViewState["Token"] as string;
-                if (token == null || Session["Ingreso:" + token] == null) throw new InvalidOperationException("La sesión de este ingreso venció. Recargá la página antes de continuar.");
-                int previo = (int)Session["Ingreso:" + token];
-                if (previo > 0) { Carrito.Clear(); MostrarCarrito(); CargarListado(); Avisar("Esta operación ya fue registrada con el número " + previo + ". No se volvió a sumar stock.", true); return; }
-                int id;
-                bool compra = ddlOperacion.SelectedValue == "ingreso";
-                if (compra)
+                if (!Guid.TryParseExact(token, "N", out Guid operacion) || !(Session["Ingreso:" + token] is int previo))
+                    throw new InvalidOperationException("La sesión de esta operación venció. Recargá la página antes de continuar.");
+                if (previo > 0)
                 {
-                    var ingreso = new dominio.Entidades.Ingresos.IngresoMercaderia(Id(ddlProveedor.SelectedValue), SeguridadWeb.UsuarioActual.IdUsuario, txtComprobante.Text, txtObservaciones.Text);
-                    var detalles = Carrito.Rows.Cast<System.Data.DataRow>().Select(r => new dominio.Entidades.Ingresos.DetalleIngresoMercaderia((int)r["Id"], (decimal)r["Cantidad"], (decimal)r["Costo"])).ToList();
-                    id = new IngresoMercaderiaService().RegistrarConfirmado(ingreso, detalles);
+                    if (EsCompra) { IrAPedido(previo); return; }
+                    Avisar("El ajuste #" + previo + " ya está registrado.", true);
+                    return;
                 }
-                else
+                AplicarCarrito();
+                if (EsCompra)
                 {
-                    var detalles = Carrito.Rows.Cast<System.Data.DataRow>().Select(r => new dominio.Entidades.Stock.DetalleMovimientoStock { IdProducto = (int)r["Id"], Cantidad = (decimal)r["Cantidad"] }).ToList();
-                    id = new MovimientoStockService().RegistrarAjuste(SeguridadWeb.UsuarioActual.IdUsuario, ddlOperacion.SelectedValue == "descontar", txtObservaciones.Text, detalles);
+                    if (!ProveedorId.HasValue) throw new ArgumentException("Seleccioná un proveedor.");
+                    var ingreso = new IngresoMercaderia(ProveedorId.Value, SeguridadWeb.UsuarioActual.IdUsuario, null, txtObservaciones.Text)
+                    {
+                        IdIngreso = PedidoId ?? 0,
+                        RevisionPedido = (int?)ViewState["RevisionPedido"] ?? 0
+                    };
+                    var detalles = Carrito.Rows.Cast<System.Data.DataRow>().Select(r =>
+                        new DetalleIngresoMercaderia((int)r["Id"], (decimal)r["Cantidad"], (decimal)r["Costo"])).ToList();
+                    int pedido = new IngresoMercaderiaService().GuardarPedido(operacion, ingreso, detalles);
+                    Session["Ingreso:" + token] = pedido;
+                    IrAPedido(pedido);
+                    return;
                 }
+
+                var ajuste = Carrito.Rows.Cast<System.Data.DataRow>().Select(r => new dominio.Entidades.Stock.DetalleMovimientoStock
+                    { IdProducto = (int)r["Id"], Cantidad = (decimal)r["Cantidad"] }).ToList();
+                int id = new MovimientoStockService().RegistrarAjuste(SeguridadWeb.UsuarioActual.IdUsuario,
+                    ddlOperacion.SelectedValue == "descontar", txtObservaciones.Text, ajuste);
                 Session["Ingreso:" + token] = id;
-                Carrito.Clear(); txtComprobante.Text = txtObservaciones.Text = ""; NuevaOperacion(); MostrarCarrito();
-                gvIngresos.PageIndex = 0; CargarOpcionesIngreso(); CargarListado();
-                Avisar((compra ? "Ingreso #" : "Ajuste: movimiento #") + id + " confirmado. El stock y el historial de movimientos ya están actualizados.", true);
+                Carrito.Clear();
+                txtObservaciones.Text = "";
+                NuevaOperacion();
+                MostrarCarrito();
+                Avisar("Ajuste confirmado. El movimiento #" + id + " ya actualizó el stock.", true);
             });
         }
-        private void CargarListado()
+
+        private void IrAPedido(int id)
         {
-            var proveedores = new ProveedorService().Listar().ToDictionary(p => p.IdProveedor, p => p.Nombre);
-            gvIngresos.DataSource = new IngresoMercaderiaService().Listar().OrderByDescending(i => i.Fecha).ThenByDescending(i => i.IdIngreso).Select(i => new {
-                Id = i.IdIngreso, i.Fecha, Proveedor = proveedores.ContainsKey(i.IdProveedor) ? proveedores[i.IdProveedor] : "Sin proveedor", Comprobante = i.NumeroComprobante, i.Estado, i.IdMovimiento }).ToList();
-            gvIngresos.DataBind();
-        }
-        protected void gvIngresos_PageIndexChanging(object sender, GridViewPageEventArgs e) { Ejecutar(() => { gvIngresos.PageIndex = e.NewPageIndex; CargarListado(); }); }
-        protected void Ingresos_Command(object sender, GridViewCommandEventArgs e)
-        {
-            if (e.CommandName != "VerIngreso" && e.CommandName != "ConfirmarPendiente") return;
-            Ejecutar(() => {
-                int id = Id(e.CommandArgument.ToString());
-                if (e.CommandName == "ConfirmarPendiente")
-                {
-                    if (!SeguridadWeb.PuedeConfirmarIngresosPendientes)
-                        throw new InvalidOperationException("Tu grupo no tiene permiso para confirmar ingresos pendientes.");
-                    new IngresoMercaderiaService().Confirmar(id);
-                    CargarListado(); CargarOpcionesIngreso();
-                    Avisar("Ingreso confirmado y stock actualizado.", true);
-                }
-                var ingreso = new IngresoMercaderiaService().ObtenerPorId(id);
-                if (ingreso == null) throw new InvalidOperationException("El ingreso ya no existe.");
-                var productos = new ProductoService().Listar().ToDictionary(p => p.IdProducto);
-                var detalles = new DetalleIngresoMercaderiaService().ListarPorIngreso(id).Select(d => new {
-                    Codigo = productos.ContainsKey(d.IdProducto) ? productos[d.IdProducto].Codigo : "", Nombre = productos.ContainsKey(d.IdProducto) ? productos[d.IdProducto].Nombre : "Producto no disponible",
-                    d.Cantidad, d.CostoUnitario, Subtotal = d.Cantidad * d.CostoUnitario }).ToList();
-                gvDetalleIngreso.DataSource = detalles;
-                gvDetalleIngreso.DataBind();
-                litCostoTotalDetalle.Text = detalles.Sum(d => d.Subtotal).ToString("C2");
-                litDetalle.Text = "Ingreso #" + id + " · " + ingreso.Estado; litObservacionesDetalle.Text = ingreso.Observaciones ?? "Sin observaciones"; pnlDetalle.Visible = true;
-            });
+            if (!SeguridadWeb.PuedeVerPedidosStock)
+            {
+                Carrito.Clear();
+                ProveedorId = null;
+                txtObservaciones.Text = "";
+                NuevaOperacion();
+                MostrarOperacion();
+                Avisar("Pedido #" + id + " guardado en camino.", true);
+                return;
+            }
+            Response.Redirect("PedidosStock.aspx?id=" + id + "&guardado=1", false);
+            Context.ApplicationInstance.CompleteRequest();
         }
 
         protected override void OnInit(EventArgs e)
@@ -220,11 +367,5 @@ namespace GestionDeStock.Paginas
             if (!int.TryParse(valor, out id) || id <= 0) throw new ArgumentException("Seleccioná una opción válida.");
             return id;
         }
-        private void CargarOpciones(DropDownList lista, object datos, string valor, string texto, string primera)
-        {
-            lista.DataSource = datos; lista.DataValueField = valor; lista.DataTextField = texto; lista.DataBind();
-            lista.Items.Insert(0, new ListItem(primera, ""));
-        }
     }
 }
-

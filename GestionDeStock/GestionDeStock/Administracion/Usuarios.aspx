@@ -179,14 +179,17 @@
         <asp:Literal ID="litMensaje" runat="server" EnableViewState="false" Mode="Encode" />
     </asp:Panel>
     <div class="card border-0 shadow-sm mb-4"><div class="card-body">
-        <asp:Panel runat="server" DefaultButton="btnBuscar">
-            <asp:Label runat="server" AssociatedControlID="txtBuscar" Text="Buscar por nombre, usuario o correo" CssClass="form-label" />
-            <div class="input-group mb-3">
-                <asp:TextBox ID="txtBuscar" runat="server" MaxLength="150" CssClass="form-control" />
-                <asp:Button ID="btnBuscar" runat="server" Text="Buscar" CssClass="btn btn-outline-secondary" OnClick="Buscar_Click" />
+        <h2 class="h5 mb-3">Listado de usuarios</h2>
+        <asp:Panel runat="server" DefaultButton="btnBuscar" data-filtro-automatico="true" CssClass="lista-herramientas">
+            <div class="lista-campo">
+                <asp:Label runat="server" AssociatedControlID="txtBuscar" Text="Nombre, usuario o correo" CssClass="form-label" />
+                <asp:TextBox ID="txtBuscar" runat="server" MaxLength="150" CssClass="form-control form-control-sm" />
+            </div>
+            <div class="lista-acciones">
+                <asp:Button ID="btnBuscar" runat="server" data-aplicar-filtro="true" Text="Buscar" CssClass="btn btn-sm btn-outline-secondary" OnClick="Buscar_Click" />
+                <asp:Button runat="server" Text="Nuevo usuario" CssClass="btn btn-sm btn-success" OnClick="Nuevo_Click" />
             </div>
         </asp:Panel>
-        <asp:Button runat="server" Text="Nuevo usuario" CssClass="btn btn-success mb-3" OnClick="Nuevo_Click" />
         <div class="table-responsive">
             <asp:GridView ID="gvUsuarios" runat="server" CssClass="table table-hover align-middle" GridLines="None"
                 AutoGenerateColumns="false" EmptyDataText="No se encontraron usuarios." AllowPaging="true" PageSize="15"

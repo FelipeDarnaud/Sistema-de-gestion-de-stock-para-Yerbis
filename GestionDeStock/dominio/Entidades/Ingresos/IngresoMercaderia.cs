@@ -12,6 +12,7 @@ namespace dominio.Entidades.Ingresos
     public class IngresoMercaderia
     {
         public int IdIngreso { get; set; }
+        public int RevisionPedido { get; set; }
         public int IdProveedor { get; set; }
         public int IdUsuario { get; set; }
 

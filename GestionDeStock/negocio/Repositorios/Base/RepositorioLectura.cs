@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Data;
 using negocio.Acceso_a_datos;
 
-namespace negocio.Repositorios
+namespace negocio.Repositorios.Base
 {
     // Template Method: fija los pasos de consulta y lectura. Cada catalogo
     // define sus columnas, su tabla y como convertir una fila en su entidad.

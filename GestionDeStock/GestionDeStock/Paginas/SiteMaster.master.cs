@@ -9,6 +9,12 @@ namespace GestionDeStock
 {
     public partial class SiteMaster : System.Web.UI.MasterPage
     {
+        public string RecursoVersionado(string ruta)
+        {
+            var archivo = new System.IO.FileInfo(Server.MapPath(ruta));
+            return ResolveUrl(ruta) + "?v=" + archivo.LastWriteTimeUtc.Ticks.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         protected override void OnInit(EventArgs e)
         {
             base.OnInit(e);
@@ -33,13 +39,17 @@ namespace GestionDeStock
             string paginaActual = Request.AppRelativeCurrentExecutionFilePath
                 .ToLowerInvariant();
 
-            navStock.Visible = SeguridadWeb.PuedeStock;
-            navVentas.Visible = SeguridadWeb.PuedeVentas;
+            string inicioStock = SeguridadWeb.InicioStock();
+            string inicioVentas = SeguridadWeb.InicioVentas();
+            navStock.Visible = inicioStock != null;
+            navVentas.Visible = inicioVentas != null;
+            if (navStock.Visible) navStock.HRef = ResolveUrl(inicioStock);
+            if (navVentas.Visible) navVentas.HRef = ResolveUrl(inicioVentas);
 
             bool estaEnVentas = paginaActual.StartsWith("~/ventas/");
 
-            phStock.Visible = !estaEnVentas && SeguridadWeb.PuedeStock;
-            phVentas.Visible = estaEnVentas && SeguridadWeb.PuedeVentas;
+            phStock.Visible = !estaEnVentas && inicioStock != null;
+            phVentas.Visible = estaEnVentas && inicioVentas != null;
 
             if (estaEnVentas)
             {

@@ -1,5 +1,6 @@
 ﻿using dominio.Entidades.Ventas;
 using negocio.Acceso_a_datos;
+using negocio.Repositorios.Base;
 using System;
 using System.Collections.Generic;
 using System.Data;

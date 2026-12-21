@@ -4,7 +4,7 @@
 <asp:Content ID="Body" ContentPlaceHolderID="MainContent" runat="server">
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
 <div>
-<h1 class="h3 fw-bold mb-1">Ingreso de mercadería</h1>
+<h1 class="h3 fw-bold mb-1"><asp:Literal ID="litTitulo" runat="server" Mode="Encode" Text="Ingreso de mercadería" /></h1>
 <p class="text-secondary mb-0">Registro de compras y actualización de existencias</p>
 </div>
 <span class="badge text-bg-success p-2">Módulo Stock</span>
@@ -16,69 +16,94 @@
 <div class="card border-0 shadow-sm mb-4"><div class="card-body">
 <asp:Label runat="server" AssociatedControlID="ddlOperacion" Text="Tipo de operación" CssClass="form-label" />
 <asp:DropDownList ID="ddlOperacion" runat="server" CssClass="form-select" AutoPostBack="true" OnSelectedIndexChanged="Operacion_Changed">
+<asp:ListItem Value="" Text="Seleccioná el tipo de operación" />
 <asp:ListItem Value="ingreso" Text="Ingreso de mercadería (compra)" />
 <asp:ListItem Value="sumar" Text="Ajuste de inventario: sumar unidades" />
 <asp:ListItem Value="descontar" Text="Ajuste de inventario: descontar unidades" />
 </asp:DropDownList>
 <p class="text-secondary mt-2 mb-0">Los ajustes requieren un motivo y quedan registrados en Movimientos de stock.</p>
 </div></div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Datos del ingreso</h2>
-<div class="row g-3">
-<asp:PlaceHolder ID="phProveedor" runat="server"><div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="ddlProveedor" CssClass="form-label" Text="Proveedor activo" />
-<asp:DropDownList ID="ddlProveedor" runat="server" CssClass="form-select">
-</asp:DropDownList>
-</div></asp:PlaceHolder>
-<div class="col-12 col-md-6"><strong>Responsable</strong><div><%= Server.HtmlEncode(GestionDeStock.SeguridadWeb.UsuarioActual.NombreUsuario) %></div></div>
-<asp:PlaceHolder ID="phComprobante" runat="server"><div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="txtComprobante" CssClass="form-label" Text="Número de comprobante" />
-<asp:TextBox ID="txtComprobante" runat="server" CssClass="form-control" MaxLength="80" Text="" />
-</div></asp:PlaceHolder>
-<div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="txtObservaciones" CssClass="form-label" Text="Observaciones / motivo del ajuste" />
-<asp:TextBox ID="txtObservaciones" runat="server" CssClass="form-control" MaxLength="500" Text="" />
-</div>
-</div>
-</div>
-</div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Agregar mercadería</h2>
-<div class="row g-3">
-<div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="ddlProducto" CssClass="form-label" Text="Producto activo" />
-<asp:DropDownList ID="ddlProducto" runat="server" CssClass="form-select">
-</asp:DropDownList>
-</div>
-<div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="txtCantidad" CssClass="form-label" Text="Cantidad (hasta 3 decimales)" />
-<asp:TextBox ID="txtCantidad" runat="server" CssClass="form-control" MaxLength="30" Text="1" />
-</div>
-<asp:PlaceHolder ID="phCosto" runat="server"><div class="col-12 col-md-6">
-<asp:Label runat="server" AssociatedControlID="txtCosto" CssClass="form-label" Text="Costo unitario (hasta 2 decimales)" />
-<asp:TextBox ID="txtCosto" runat="server" CssClass="form-control" MaxLength="30" Text="0" />
-</div></asp:PlaceHolder>
-</div>
-<div class="mt-3">
-<asp:Button ID="btnAgregar" runat="server" Text="Agregar producto" OnClick="Agregar_Click" CssClass="btn btn-success"  />
-</div>
-</div>
-</div>
+<asp:Panel ID="pnlDatos" runat="server" Visible="false">
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+        <h2 class="h5 mb-3">Datos de la operación</h2>
+        <asp:PlaceHolder ID="phProveedor" runat="server">
+            <asp:Panel ID="pnlProveedorElegido" runat="server" Visible="false" CssClass="mb-3">
+                <span class="text-secondary d-block">Proveedor</span>
+                <strong><asp:Literal ID="litProveedor" runat="server" Mode="Encode" /></strong>
+                <asp:Button runat="server" Text="Cambiar" OnClick="CambiarProveedor_Click" CssClass="btn btn-sm btn-outline-secondary ms-2" />
+            </asp:Panel>
+            <asp:Panel ID="pnlBuscarProveedor" runat="server" CssClass="mb-3" data-catalog-search="true">
+                <asp:Label runat="server" AssociatedControlID="txtBuscarProveedor" Text="Buscar proveedor por nombre o CUIT" CssClass="form-label" />
+                <asp:TextBox ID="txtBuscarProveedor" runat="server" CssClass="form-control" MaxLength="100" autocomplete="off" />
+                <asp:HiddenField ID="proveedorElegido" runat="server" />
+                <asp:Button ID="btnProveedor" runat="server" Text="Seleccionar proveedor" OnClick="Proveedor_Click"
+                    CssClass="d-none" UseSubmitBehavior="false" data-search-submit="true" />
+                <div class="list-group mt-2">
+                    <asp:Repeater ID="proveedoresBusqueda" runat="server">
+                        <ItemTemplate>
+                            <button type="button" class="list-group-item list-group-item-action" data-catalog-id='<%#: Eval("IdProveedor") %>' hidden>
+                                <span><%#: Eval("Nombre") %> <%#: Eval("CUIT") %></span>
+                            </button>
+                        </ItemTemplate>
+                    </asp:Repeater>
+                </div>
+                <p class="small text-secondary mt-2 mb-0" data-search-status role="status"></p>
+            </asp:Panel>
+        </asp:PlaceHolder>
+        <div class="mb-3"><span class="text-secondary d-block">Responsable</span><strong><asp:Literal ID="litResponsable" runat="server" Mode="Encode" /></strong></div>
+        <asp:Label runat="server" AssociatedControlID="txtObservaciones" Text="Observaciones / motivo del ajuste" CssClass="form-label" />
+        <asp:TextBox ID="txtObservaciones" runat="server" CssClass="form-control" MaxLength="500" />
+    </div></div>
+</asp:Panel>
+<asp:Panel ID="pnlCarrito" runat="server" Visible="false">
+    <div class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+        <h2 class="h5 mb-3">Agregar mercadería</h2>
+        <asp:Panel runat="server" data-catalog-search="true">
+            <asp:Label runat="server" AssociatedControlID="txtBuscarProducto" Text="Buscar producto por nombre o código" CssClass="form-label" />
+            <asp:TextBox ID="txtBuscarProducto" runat="server" CssClass="form-control" MaxLength="100" autocomplete="off" />
+            <asp:HiddenField ID="productoElegido" runat="server" />
+            <asp:Button ID="btnAgregar" runat="server" Text="Agregar producto" OnClick="Agregar_Click"
+                CssClass="d-none" UseSubmitBehavior="false" data-search-submit="true" />
+            <div class="list-group mt-2">
+                <asp:Repeater ID="productosBusqueda" runat="server">
+                    <ItemTemplate>
+                        <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between gap-2"
+                            data-catalog-id='<%#: Eval("IdProducto") %>' hidden>
+                            <span><%#: Eval("Codigo") %> · <%#: Eval("Nombre") %></span>
+                            <span class="small text-secondary text-nowrap">Stock actual: <%#: Eval("StockActual", "{0:0.###}") %></span>
+                        </button>
+                    </ItemTemplate>
+                </asp:Repeater>
+            </div>
+            <p class="small text-secondary mt-2 mb-0" data-search-status role="status"></p>
+        </asp:Panel>
+    </div></div>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
 <h2 class="h5 fw-bold mb-3">Productos seleccionados</h2>
 <div class="table-responsive">
-<asp:GridView ID="gvCarrito" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar." OnRowCommand="Carrito_Command">
+<asp:GridView ID="gvCarrito" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="El carrito está vacío." DataKeyNames="Id" OnRowCommand="Carrito_Command">
 <HeaderStyle CssClass="table-light" />
 <PagerStyle CssClass="pagination-container" />
 <Columns>
 <asp:BoundField DataField="Codigo" HeaderText="Código" HtmlEncode="true" />
 <asp:BoundField DataField="Nombre" HeaderText="Producto" HtmlEncode="true" />
-<asp:BoundField DataField="Cantidad" HeaderText="Cantidad" HtmlEncode="true" DataFormatString="{0:#,##0.###}" />
-<asp:BoundField DataField="Costo" HeaderText="Costo unitario" HtmlEncode="true" DataFormatString="{0:C2}" />
-<asp:BoundField DataField="Subtotal" HeaderText="Subtotal" HtmlEncode="true" DataFormatString="{0:C2}" />
+<asp:TemplateField HeaderText="Cantidad"><ItemTemplate>
+    <div class="input-group input-group-sm flex-nowrap" data-cantidad-fila style="min-width: 8rem">
+        <button type="button" class="btn btn-outline-secondary" data-paso-cantidad="-1" aria-label="Disminuir cantidad">−</button>
+        <asp:TextBox ID="cantidadFila" runat="server" MaxLength="22" CssClass="form-control text-center"
+            inputmode="decimal" aria-label="Cantidad" data-cantidad="true" Text='<%# Eval("Cantidad", "{0:0.###}") %>' />
+        <button type="button" class="btn btn-outline-secondary" data-paso-cantidad="1" aria-label="Aumentar cantidad">+</button>
+    </div>
+    <small class="text-secondary text-nowrap">Stock actual: <%#: Eval("StockActual", "{0:0.###}") %></small>
+</ItemTemplate></asp:TemplateField>
+<asp:TemplateField HeaderText="Costo unitario"><ItemTemplate>
+    <asp:TextBox ID="costoFila" runat="server" MaxLength="22" CssClass="form-control form-control-sm"
+        inputmode="decimal" aria-label="Costo unitario" data-costo="true" Text='<%# Eval("Costo", "{0:0.00}") %>' />
+</ItemTemplate></asp:TemplateField>
+<asp:TemplateField HeaderText="Subtotal"><ItemTemplate>
+    <span data-subtotal><%#: Eval("Subtotal", "{0:C2}") %></span>
+</ItemTemplate></asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="QuitarProducto" CommandArgument='<%# Eval("Id") %>' Text="Quitar" />
@@ -87,70 +112,17 @@
 </Columns>
 </asp:GridView>
 </div>
-<p class="fw-bold">
+<p class="fw-bold" data-total-carrito aria-live="polite">
 <asp:Literal ID="litTotal" runat="server" Mode="Encode" />
 </p>
-<p class="text-secondary">Al confirmar se actualiza el stock según la operación elegida y se registra el movimiento. Los ajustes no generan una compra.</p>
+<p class="text-secondary"><asp:Literal ID="litAyudaOperacion" runat="server" Mode="Encode" /></p>
 <div class="d-flex flex-wrap gap-2">
-<asp:Button ID="btnConfirmar" runat="server" Text="Confirmar operación" OnClick="Confirmar_Click" CssClass="btn btn-success" OnClientClick="return confirm('¿Confirmar esta operación y actualizar el stock?');" />
+<asp:Button ID="btnConfirmar" runat="server" Text="Confirmar operación" OnClick="Confirmar_Click" CssClass="btn btn-success" />
 <asp:Button ID="btnVaciar" runat="server" Text="Vaciar selección" OnClick="Vaciar_Click" CssClass="btn btn-outline-secondary"  />
 </div>
 </div>
 </div>
-</asp:PlaceHolder>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Ingresos registrados</h2><p><a href="Movimientos.aspx">Ver historial de movimientos y ajustes</a></p>
-<div class="table-responsive">
-<asp:GridView ID="gvIngresos" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar." OnRowCommand="Ingresos_Command" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvIngresos_PageIndexChanging">
-<HeaderStyle CssClass="table-light" />
-<PagerStyle CssClass="pagination-container" />
-<Columns>
-<asp:BoundField DataField="Id" HeaderText="N.º" HtmlEncode="true" />
-<asp:BoundField DataField="Fecha" HeaderText="Fecha" HtmlEncode="true" DataFormatString="{0:dd/MM/yyyy HH:mm}" />
-<asp:BoundField DataField="Proveedor" HeaderText="Proveedor" HtmlEncode="true" />
-<asp:BoundField DataField="Comprobante" HeaderText="Comprobante" HtmlEncode="true" />
-<asp:BoundField DataField="Estado" HeaderText="Estado" HtmlEncode="true" />
-<asp:BoundField DataField="IdMovimiento" HeaderText="Movimiento" HtmlEncode="true" />
-<asp:TemplateField>
-<ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="VerIngreso" CommandArgument='<%# Eval("Id") %>' Text="Ver detalle" />
-</ItemTemplate>
-</asp:TemplateField>
-<asp:TemplateField>
-<ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="ConfirmarPendiente" CommandArgument='<%# Eval("Id") %>' Text="Confirmar" Visible='<%# GestionDeStock.SeguridadWeb.PuedeConfirmarIngresosPendientes && (string)Eval("Estado") == "Pendiente" %>' OnClientClick="return confirm('¿Confirmar este ingreso pendiente y actualizar el stock?');" />
-</ItemTemplate>
-</asp:TemplateField>
-</Columns>
-</asp:GridView>
-</div>
-</div>
-</div>
-<asp:Panel ID="pnlDetalle" runat="server" Visible="false">
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5">
-<asp:Literal ID="litDetalle" runat="server" Mode="Encode" />
-</h2>
-<p>
-<asp:Literal ID="litObservacionesDetalle" runat="server" Mode="Encode" />
-</p>
-<p class="fw-bold">Costo total del ingreso: <asp:Literal ID="litCostoTotalDetalle" runat="server" Mode="Encode" /></p>
-<div class="table-responsive">
-<asp:GridView ID="gvDetalleIngreso" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar.">
-<HeaderStyle CssClass="table-light" />
-<PagerStyle CssClass="pagination-container" />
-<Columns>
-<asp:BoundField DataField="Codigo" HeaderText="Código" HtmlEncode="true" />
-<asp:BoundField DataField="Nombre" HeaderText="Producto" HtmlEncode="true" />
-<asp:BoundField DataField="Cantidad" HeaderText="Cantidad" HtmlEncode="true" DataFormatString="{0:#,##0.###}" />
-<asp:BoundField DataField="CostoUnitario" HeaderText="Costo unitario" HtmlEncode="true" DataFormatString="{0:C2}" />
-<asp:BoundField DataField="Subtotal" HeaderText="Subtotal" HtmlEncode="true" DataFormatString="{0:C2}" />
-</Columns>
-</asp:GridView>
-</div>
-</div>
-</div>
 </asp:Panel>
+</asp:PlaceHolder>
+<script src="<%= ResolveUrl("~/Scripts/SelectorCarrito.js") %>"></script>
 </asp:Content>

@@ -27,14 +27,38 @@ namespace GestionDeStock.Paginas
             if (desde > hasta) throw new ArgumentException("La fecha desde no puede ser posterior a la fecha hasta.");
             var tipos = new TipoMovimientoService().Listar().ToDictionary(t => t.IdTipoMovimiento, t => t.Nombre);
             var usuarios = new UsuarioService().Listar().ToDictionary(u => u.IdUsuario, u => u.Nombre + " " + u.Apellido);
-            var lista = new MovimientoStockService().Listar().Where(m => m.Fecha.Date >= desde.Date && m.Fecha.Date <= hasta.Date
-                && (ddlTipo.SelectedValue == "" || m.IdTipoMovimiento.ToString() == ddlTipo.SelectedValue)
-                && (ddlEstado.SelectedValue == "" || m.Estado == ddlEstado.SelectedValue))
-                .OrderByDescending(m => m.Fecha).ThenByDescending(m => m.IdMovimiento).ToList();
-            litTotal.Text = lista.Count.ToString(); litConfirmados.Text = lista.Count(m => m.Estado == "Confirmado").ToString(); litPendientes.Text = lista.Count(m => m.Estado == "Pendiente").ToString();
-            gvMovimientos.DataSource = lista.Select(m => new { Id = m.IdMovimiento, m.Fecha, m.Motivo, m.Estado,
-                Tipo = tipos.ContainsKey(m.IdTipoMovimiento) ? tipos[m.IdTipoMovimiento] : "Sin tipo",
-                Responsable = usuarios.ContainsKey(m.IdUsuario) ? usuarios[m.IdUsuario] : "Sin responsable" }).ToList(); gvMovimientos.DataBind();
+            var ingresos = new IngresoMercaderiaService().Listar();
+            var comprasRecibidas = ingresos.Where(i => i.IdMovimiento.HasValue).ToDictionary(i => i.IdMovimiento.Value, i => i.IdIngreso);
+            var proveedores = new ProveedorService().Listar().ToDictionary(p => p.IdProveedor, p => p.Nombre);
+            var movimientos = new MovimientoStockService().Listar().Select(m => new
+            {
+                MovimientoId = (int?)m.IdMovimiento,
+                PedidoId = comprasRecibidas.TryGetValue(m.IdMovimiento, out int pedido) ? (int?)pedido : null,
+                m.Fecha, m.Estado, m.Motivo, Usuario = m.IdUsuario, TipoId = m.IdTipoMovimiento.ToString(),
+                Tipo = tipos.TryGetValue(m.IdTipoMovimiento, out string tipo) ? tipo : "Sin tipo"
+            });
+            string tipoEntrada = tipos.Where(t => t.Value == "Entrada").Select(t => t.Key.ToString()).FirstOrDefault();
+            var pedidosSinMovimiento = ingresos.Where(i => !i.IdMovimiento.HasValue && i.Estado != "Confirmado").Select(i => new
+            {
+                MovimientoId = (int?)null, PedidoId = (int?)i.IdIngreso,
+                i.Fecha, i.Estado, Motivo = "Compra a " + (proveedores.TryGetValue(i.IdProveedor, out string proveedor) ? proveedor : "proveedor #" + i.IdProveedor),
+                Usuario = i.IdUsuario, TipoId = tipoEntrada, Tipo = "Entrada"
+            });
+            var lista = movimientos.Concat(pedidosSinMovimiento).Where(m =>
+                m.Fecha.Date >= desde.Date && m.Fecha.Date <= hasta.Date &&
+                (ddlTipo.SelectedValue == "" || m.TipoId == ddlTipo.SelectedValue) &&
+                (ddlEstado.SelectedValue == "" || m.Estado == ddlEstado.SelectedValue))
+                .OrderByDescending(m => m.Fecha).ThenByDescending(m => m.MovimientoId ?? m.PedidoId).ToList();
+            litTotal.Text = lista.Count.ToString();
+            litConfirmados.Text = lista.Count(m => m.Estado == "Confirmado").ToString();
+            litPendientes.Text = lista.Count(m => m.Estado == "Pendiente").ToString();
+            gvMovimientos.DataSource = lista.Select(m => new {
+                Id = m.MovimientoId, m.PedidoId, m.Fecha, m.Motivo, m.Tipo, EstadoInterno = m.Estado,
+                Referencia = m.PedidoId.HasValue ? "Pedido #" + m.PedidoId : "#" + m.MovimientoId,
+                Estado = m.Estado == "Pendiente" ? "En proceso" : m.Estado == "Anulado" ? "Cancelado" : m.Estado,
+                Responsable = usuarios.TryGetValue(m.Usuario, out string usuario) ? usuario.Trim() : "Sin responsable"
+            }).ToList();
+            gvMovimientos.DataBind();
         }
         protected void Buscar_Click(object sender, EventArgs e) { Ejecutar(() => { gvMovimientos.PageIndex = 0; pnlDetalle.Visible = false; CargarListado(); }); }
         protected void Limpiar_Click(object sender, EventArgs e) { txtDesde.Text = txtHasta.Text = ""; ddlTipo.SelectedIndex = ddlEstado.SelectedIndex = 0; Buscar_Click(sender, e); }
@@ -42,6 +66,8 @@ namespace GestionDeStock.Paginas
         protected void Movimientos_Command(object sender, GridViewCommandEventArgs e)
         {
             if (e.CommandName != "VerMovimiento") return;
+            if (!SeguridadWeb.PuedeVerDetalleMovimientos)
+                throw new System.Web.HttpException(403, "Tu grupo no puede consultar el detalle de los movimientos.");
             Ejecutar(() => {
                 pnlDetalle.Visible = false;
                 int id = Id(e.CommandArgument.ToString()); var m = new MovimientoStockService().ObtenerPorId(id);

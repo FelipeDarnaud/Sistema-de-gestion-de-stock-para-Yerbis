@@ -4,7 +4,7 @@
     <div class="card border-0 shadow-sm">
         <div class="card-body">
             <h1 class="h3 mb-3">Acceso limitado</h1>
-            <% if (SeguridadWeb.PuedeStock || SeguridadWeb.PuedeVentas) { %>
+            <% if (SeguridadWeb.InicioStock() != null || SeguridadWeb.InicioVentas() != null) { %>
                 <p>Tu cuenta no tiene permiso para abrir la página solicitada.</p>
                 <a class="btn btn-success" href="<%= ResolveUrl(SeguridadWeb.Inicio()) %>">Ir al módulo disponible</a>
             <% } else { %>

@@ -46,44 +46,39 @@
 </div>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Buscar y filtrar productos</h2>
-<div class="row g-3">
-<div class="col-12 col-md-6">
+<h2 class="h5 fw-bold mb-3">Listado de productos</h2>
+<asp:Panel runat="server" CssClass="lista-herramientas" DefaultButton="btnBuscar" data-filtro-automatico="true">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtBuscar" CssClass="form-label" Text="Nombre o código" />
-<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control" MaxLength="150" Text="" />
+<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control form-control-sm" MaxLength="150" Text="" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlFiltroCategoria" CssClass="form-label" Text="Categoría" />
-<asp:DropDownList ID="ddlFiltroCategoria" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlFiltroCategoria" runat="server" CssClass="form-select form-select-sm">
 </asp:DropDownList>
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlFiltroEstado" CssClass="form-label" Text="Estado" />
-<asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="" Text="Todos" />
 <asp:ListItem Value="activo" Text="Activos" />
 <asp:ListItem Value="inactivo" Text="Inactivos" />
 </asp:DropDownList>
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlStock" CssClass="form-label" Text="Stock" />
-<asp:DropDownList ID="ddlStock" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlStock" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="" Text="Todos" />
-<asp:ListItem Value="normal" Text="Normal" />
+<asp:ListItem Value="normal" Text="Stock suficiente" />
 <asp:ListItem Value="bajo" Text="Igual o inferior al mínimo" />
 <asp:ListItem Value="cero" Text="Sin stock" />
 </asp:DropDownList>
 </div>
+<div class="lista-acciones">
+<asp:Button ID="btnBuscar" runat="server" data-aplicar-filtro="true" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-sm btn-success"  />
+<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-sm btn-outline-secondary"  />
 </div>
-<div class="d-flex gap-2 mt-3">
-<asp:Button ID="btnBuscar" runat="server" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-success"  />
-<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-outline-secondary"  />
-</div>
-</div>
-</div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Listado de productos</h2>
+</asp:Panel>
 <asp:Button ID="btnNuevo" runat="server" Text="Nuevo producto" OnClick="Nuevo_Click" CssClass="btn btn-success"  />
 <div class="mt-3">
 <asp:Literal ID="litResultados" runat="server" />
@@ -99,7 +94,13 @@
 <asp:BoundField DataField="StockActual" HeaderText="Stock actual" HtmlEncode="true" DataFormatString="{0:#,##0.###}" />
 <asp:BoundField DataField="StockMinimo" HeaderText="Stock mínimo" HtmlEncode="true" DataFormatString="{0:#,##0.###}" />
 <asp:BoundField DataField="PrecioVentaActual" HeaderText="Precio de venta" HtmlEncode="true" DataFormatString="{0:C2}" />
-<asp:BoundField DataField="Estado" HeaderText="Estado" HtmlEncode="true" />
+<asp:TemplateField HeaderText="Estado"><ItemTemplate>
+    <span class='<%# (string)Eval("Estado") == "Inactivo" ? "estado estado--neutro"
+        : (decimal)Eval("StockActual") <= 0 ? "estado estado--alerta"
+        : (decimal)Eval("StockActual") <= (decimal)Eval("StockMinimo") ? "estado estado--espera" : "estado estado--bien" %>'>
+        <%#: Eval("Estado") %>
+    </span>
+</ItemTemplate></asp:TemplateField>
 <asp:TemplateField>
 <ItemTemplate>
 <asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarProducto" CommandArgument='<%# Eval("Id") %>' Text="Editar" Visible="<%# GestionDeStock.SeguridadWeb.PuedeEditarProductos %>" />

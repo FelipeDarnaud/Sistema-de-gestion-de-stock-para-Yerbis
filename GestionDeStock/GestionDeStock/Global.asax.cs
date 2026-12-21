@@ -56,9 +56,7 @@ namespace GestionDeStock
                 return;
             }
 
-            bool permitido = ruta.StartsWith("~/paginas/") && SeguridadWeb.PuedeStock
-                || ruta.StartsWith("~/ventas/") && SeguridadWeb.PuedeVentas
-                    && (ruta != "~/ventas/registrarventa.aspx" || SeguridadWeb.PuedeRegistrarVentas)
+            bool permitido = SeguridadWeb.PuedeAbrir(ruta, Request.QueryString["editar"] != null)
                 || ruta == "~/administracion/cambiarclave.aspx"
                 || string.Equals(ruta, SeguridadWeb.RutaAccesoLimitado, StringComparison.OrdinalIgnoreCase)
                 || ruta.StartsWith("~/administracion/") && SeguridadWeb.EsAdmin;

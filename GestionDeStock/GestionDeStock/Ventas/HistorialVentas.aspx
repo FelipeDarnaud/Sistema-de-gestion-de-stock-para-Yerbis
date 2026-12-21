@@ -56,54 +56,49 @@
 </div>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Buscar y filtrar ventas</h2>
-<div class="row g-3">
-<div class="col-12 col-md-6">
+<h2 class="h5 fw-bold mb-3">Listado de ventas</h2>
+<asp:Panel runat="server" CssClass="lista-herramientas" DefaultButton="btnBuscar" data-filtro-automatico="true">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtDesde" CssClass="form-label" Text="Desde" />
-<asp:TextBox ID="txtDesde" runat="server" CssClass="form-control" MaxLength="10" Text="" TextMode="Date" />
+<asp:TextBox ID="txtDesde" runat="server" CssClass="form-control form-control-sm" MaxLength="10" Text="" TextMode="Date" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtHasta" CssClass="form-label" Text="Hasta" />
-<asp:TextBox ID="txtHasta" runat="server" CssClass="form-control" MaxLength="10" Text="" TextMode="Date" />
+<asp:TextBox ID="txtHasta" runat="server" CssClass="form-control form-control-sm" MaxLength="10" Text="" TextMode="Date" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtBuscar" CssClass="form-label" Text="Número o cliente" />
-<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control" MaxLength="150" Text="" />
+<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control form-control-sm" MaxLength="150" Text="" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlPago" CssClass="form-label" Text="Forma de pago" />
-<asp:DropDownList ID="ddlPago" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlPago" runat="server" CssClass="form-select form-select-sm">
 </asp:DropDownList>
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlEstado" CssClass="form-label" Text="Estado" />
-<asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlEstado" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="" Text="Todos" />
 <asp:ListItem Value="Confirmada" Text="Confirmada" />
 <asp:ListItem Value="Pendiente" Text="Pendiente" />
 <asp:ListItem Value="Anulada" Text="Anulada" />
 </asp:DropDownList>
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlOrden" CssClass="form-label" Text="Orden" />
-<asp:DropDownList ID="ddlOrden" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlOrden" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="reciente" Text="Más recientes" />
 <asp:ListItem Value="antigua" Text="Más antiguas" />
 <asp:ListItem Value="mayor" Text="Mayor importe" />
 <asp:ListItem Value="menor" Text="Menor importe" />
 </asp:DropDownList>
 </div>
+<div class="lista-acciones">
+<asp:Button ID="btnBuscar" runat="server" data-aplicar-filtro="true" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-sm btn-success"  />
+<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-sm btn-outline-secondary"  />
+<asp:Button ID="btnExportar" runat="server" Text="Exportar CSV" OnClick="Exportar_Click" CssClass="btn btn-sm btn-outline-secondary"  />
 </div>
-<div class="d-flex flex-wrap gap-2 mt-3">
-<asp:Button ID="btnBuscar" runat="server" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-success"  />
-<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-outline-secondary"  />
-<asp:Button ID="btnExportar" runat="server" Text="Exportar CSV" OnClick="Exportar_Click" CssClass="btn btn-outline-secondary"  />
-</div>
-</div>
-</div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Listado de ventas</h2>
+</asp:Panel>
 <div class="table-responsive">
 <asp:GridView ID="gvVentas" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar." OnRowCommand="Ventas_Command" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvVentas_PageIndexChanging">
 <HeaderStyle CssClass="table-light" />
@@ -118,7 +113,7 @@
 <asp:BoundField DataField="Estado" HeaderText="Estado" HtmlEncode="true" />
 <asp:TemplateField>
 <ItemTemplate>
-<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" CommandName="VerVenta" CommandArgument='<%# Eval("Id") %>' Text="Ver detalle" />
+<asp:LinkButton runat="server" CssClass="btn btn-sm btn-outline-secondary" Visible='<%# GestionDeStock.SeguridadWeb.PuedeVerDetalleHistorial %>' CommandName="VerVenta" CommandArgument='<%# Eval("Id") %>' Text="Ver detalle" />
 </ItemTemplate>
 </asp:TemplateField>
 </Columns>

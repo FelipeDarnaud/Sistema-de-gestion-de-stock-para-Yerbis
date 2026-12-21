@@ -69,6 +69,7 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\css\site.css" />
+    <Content Include="Content\img\yerbis.jpg" />
     <Content Include="Paginas\Default.aspx" />
     <Content Include="Global.asax" />
     <Content Include="Administracion\Login.aspx" />
@@ -79,18 +80,30 @@
     <Content Include="Administracion\AuditoriaAccesos.aspx" />
     <None Include="Administracion\ConfigurarAdmin.ps1" />
     <None Include="Administracion\MigrarGrupos.sql" />
+    <None Include="Administracion\MigrarPermisosAtomicos.sql" />
+    <Content Include="Scripts\PermisosGrupos.js" />
+    <None Include="Ventas\MigrarPedidos.sql" />
     <Content Include="Administracion\Grupos.aspx" />
     <None Include="Paginas\SiteMaster.master" />
     <Content Include="Paginas\IngresoStock.aspx" />
+    <Content Include="Paginas\PedidosStock.aspx" />
+    <Content Include="Scripts\SelectorCarrito.js" />
+    <Content Include="Scripts\GraficosPanel.js" />
+    <Content Include="Scripts\FiltrosAutomaticos.js" />
+    <Content Include="Scripts\BusquedaClientes.js" />
+    <None Include="Paginas\MigrarPedidosStock.sql" />
     <Content Include="Paginas\Movimientos.aspx" />
     <Content Include="Paginas\Productos.aspx" />
     <Content Include="Paginas\Proveedores.aspx" />
     <Content Include="Ventas\Default.aspx" />
     <Content Include="Ventas\HistorialVentas.aspx" />
     <Content Include="Ventas\RegistrarVenta.aspx" />
+    <Content Include="Ventas\BuscarClientes.aspx" />
+    <Content Include="Ventas\Pedidos.aspx" />
     <Content Include="Web.config" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="Paginas\IndicadoresPanel.cs" />
     <Compile Include="Paginas\Default.aspx.cs">
       <DependentUpon>Default.aspx</DependentUpon>
       <SubType>ASPXCodeBehind</SubType>
@@ -99,6 +112,7 @@
       <DependentUpon>Default.aspx</DependentUpon>
     </Compile>
     <Compile Include="Administracion\SeguridadWeb.cs" />
+    <Compile Include="Administracion\CatalogoPermisosWeb.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>

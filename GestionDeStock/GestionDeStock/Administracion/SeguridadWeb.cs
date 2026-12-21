@@ -33,8 +33,61 @@ namespace GestionDeStock
         public static bool PuedeConfirmarIngresosPendientes => PuedeStock && TienePermiso("CONFIRMAR_INGRESOS_PENDIENTES_STOCK");
         public static bool PuedeRegistrarIngresos => PuedeStock && TienePermiso("REGISTRAR_INGRESOS_STOCK");
         public static bool PuedeRegistrarVentas => PuedeVentas && TienePermiso("REGISTRAR_VENTAS");
-        public static bool PuedeAgregarClientes => PuedeRegistrarVentas && TienePermiso("AGREGAR_CLIENTES_VENTAS");
+        public static bool PuedeAgregarClientes => (PuedeRegistrarVentas || PuedeEditarPedidosVentas) && TienePermiso("AGREGAR_CLIENTES_VENTAS");
         public static bool PuedeExportarVentas => PuedeVentas && TienePermiso("EXPORTAR_HISTORIAL_VENTAS");
+
+        public static bool PuedeVerDashboardStock => PuedeStock && TienePermiso("VER_DASHBOARD_STOCK");
+        public static bool PuedeVerProductos => PuedeStock && TienePermiso("VER_PRODUCTOS_STOCK");
+        public static bool PuedeVerMovimientos => PuedeStock && TienePermiso("VER_MOVIMIENTOS_STOCK");
+        public static bool PuedeVerDetalleMovimientos => PuedeVerMovimientos && TienePermiso("VER_DETALLE_MOVIMIENTOS_STOCK");
+        public static bool PuedeVerIngresos => PuedeStock && TienePermiso("VER_INGRESOS_STOCK");
+        public static bool PuedeVerProveedores => PuedeStock && TienePermiso("VER_PROVEEDORES_STOCK");
+        public static bool PuedeVerPedidosStock => PuedeStock && TienePermiso("VER_PEDIDOS_STOCK");
+        public static bool PuedeVerDetallePedidosStock => PuedeVerPedidosStock && TienePermiso("VER_DETALLE_PEDIDOS_STOCK");
+        public static bool PuedeEditarPedidosStock => PuedeVerPedidosStock && PuedeVerIngresos && TienePermiso("EDITAR_PEDIDOS_STOCK");
+        public static bool PuedeCancelarPedidosStock => PuedeVerPedidosStock && TienePermiso("CANCELAR_PEDIDOS_STOCK");
+
+        public static bool PuedeVerDashboardVentas => PuedeVentas && TienePermiso("VER_DASHBOARD_VENTAS");
+        public static bool PuedeVerPedidosVentas => PuedeVentas && TienePermiso("VER_PEDIDOS_VENTAS");
+        public static bool PuedeVerDetallePedidosVentas => PuedeVerPedidosVentas && TienePermiso("VER_DETALLE_PEDIDOS_VENTAS");
+        public static bool PuedeEditarPedidosVentas => PuedeVerPedidosVentas && TienePermiso("EDITAR_PEDIDOS_VENTAS");
+        public static bool PuedeCobrarPedidos => PuedeVentas && TienePermiso("COBRAR_PEDIDOS_VENTAS");
+        public static bool PuedeArmarPedidos => PuedeVerPedidosVentas && TienePermiso("ARMAR_PEDIDOS_VENTAS");
+        public static bool PuedeArmarConFaltante => PuedeArmarPedidos && TienePermiso("ARMAR_FALTANTE_VENTAS");
+        public static bool PuedeEntregarPedidos => PuedeVerPedidosVentas && TienePermiso("ENTREGAR_PEDIDOS_VENTAS");
+        public static bool PuedeCancelarPedidosVentas => PuedeVerPedidosVentas && TienePermiso("CANCELAR_PEDIDOS_VENTAS");
+        public static bool PuedeVerHistorialVentas => PuedeVentas && TienePermiso("VER_HISTORIAL_VENTAS");
+        public static bool PuedeVerDetalleHistorial => PuedeVerHistorialVentas && TienePermiso("VER_DETALLE_HISTORIAL_VENTAS");
+
+        private static readonly string[] RutasStock = {
+            "~/Paginas/Default.aspx", "~/Paginas/Productos.aspx", "~/Paginas/Movimientos.aspx",
+            "~/Paginas/IngresoStock.aspx", "~/Paginas/PedidosStock.aspx", "~/Paginas/Proveedores.aspx"
+        };
+        private static readonly string[] RutasVentas = {
+            "~/Ventas/Default.aspx", "~/Ventas/Pedidos.aspx", "~/Ventas/HistorialVentas.aspx", "~/Ventas/RegistrarVenta.aspx"
+        };
+
+        public static bool PuedeAbrir(string ruta, bool editar = false)
+        {
+            switch (ruta.ToLowerInvariant())
+            {
+                case "~/paginas/default.aspx": return PuedeVerDashboardStock;
+                case "~/paginas/productos.aspx": return PuedeVerProductos;
+                case "~/paginas/movimientos.aspx": return PuedeVerMovimientos;
+                case "~/paginas/ingresostock.aspx": return editar ? PuedeEditarPedidosStock : PuedeVerIngresos;
+                case "~/paginas/pedidosstock.aspx": return PuedeVerPedidosStock;
+                case "~/paginas/proveedores.aspx": return PuedeVerProveedores;
+                case "~/ventas/default.aspx": return PuedeVerDashboardVentas;
+                case "~/ventas/buscarclientes.aspx": return PuedeRegistrarVentas || PuedeEditarPedidosVentas;
+                case "~/ventas/pedidos.aspx": return PuedeVerPedidosVentas;
+                case "~/ventas/historialventas.aspx": return PuedeVerHistorialVentas;
+                case "~/ventas/registrarventa.aspx": return editar ? PuedeEditarPedidosVentas : PuedeRegistrarVentas;
+                default: return false;
+            }
+        }
+
+        public static string InicioStock() { return RutasStock.FirstOrDefault(r => PuedeAbrir(r)); }
+        public static string InicioVentas() { return RutasVentas.FirstOrDefault(r => PuedeAbrir(r)); }
 
         private static bool TienePermiso(string codigo)
         {
@@ -143,9 +196,7 @@ namespace GestionDeStock
         public static string Inicio()
         {
             if (RequiereCambio(UsuarioActual)) return "~/Administracion/CambiarClave.aspx";
-            if (PuedeStock) return "~/Paginas/Default.aspx";
-            if (PuedeVentas) return "~/Ventas/Default.aspx";
-            return RutaAccesoLimitado;
+            return InicioStock() ?? InicioVentas() ?? RutaAccesoLimitado;
         }
     }
 }

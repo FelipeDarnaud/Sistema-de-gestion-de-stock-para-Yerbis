@@ -11,6 +11,42 @@ namespace negocio.Repositorios.Stock
 {
     public class MovimientoStockRepository
     {
+        public IReadOnlyList<StockProyectadoProducto> ObtenerStockProyectado()
+        {
+            var filas = new List<StockProyectadoProducto>();
+            using (var datos = new AccesoDatos())
+            {
+                datos.setearConsulta(@"
+WITH EnCamino AS (
+    SELECT d.IdProducto, SUM(d.Cantidad) Cantidad
+    FROM dbo.DetalleIngresoMercaderia d
+    JOIN dbo.IngresosMercaderia i ON i.IdIngreso=d.IdIngreso
+    WHERE i.Estado=N'Pendiente'
+    GROUP BY d.IdProducto
+), PorArmar AS (
+    SELECT d.IdProducto, SUM(d.Cantidad) Cantidad
+    FROM dbo.DetalleVentas d
+    JOIN dbo.Ventas v ON v.IdVenta=d.IdVenta
+    JOIN dbo.PedidosVenta p ON p.IdVenta=v.IdVenta
+    WHERE p.Etapa=0 AND v.Estado=N'Pendiente'
+    GROUP BY d.IdProducto
+)
+SELECT p.Codigo,p.Nombre,p.StockActual,p.Activo,COALESCE(e.Cantidad,0),COALESCE(a.Cantidad,0)
+FROM dbo.Productos p
+LEFT JOIN EnCamino e ON e.IdProducto=p.IdProducto
+LEFT JOIN PorArmar a ON a.IdProducto=p.IdProducto
+WHERE p.Activo=1 OR e.IdProducto IS NOT NULL OR a.IdProducto IS NOT NULL;");
+                datos.ejecutarLectura();
+                var r = datos.Lector;
+                while (r.Read())
+                    filas.Add(new StockProyectadoProducto {
+                        Codigo = r.GetString(0), Nombre = r.GetString(1), Actual = r.GetDecimal(2),
+                        Activo = r.GetBoolean(3), EnCamino = r.GetDecimal(4), PorArmar = r.GetDecimal(5)
+                    });
+            }
+            return filas;
+        }
+
         public List<MovimientoStock> Listar()
         {
             List<MovimientoStock> lista = new List<MovimientoStock>();
@@ -162,5 +198,16 @@ END CATCH;");
             }
         }
 
+    }
+
+    public sealed class StockProyectadoProducto
+    {
+        public string Codigo { get; set; }
+        public string Nombre { get; set; }
+        public decimal Actual { get; set; }
+        public bool Activo { get; set; }
+        public decimal EnCamino { get; set; }
+        public decimal PorArmar { get; set; }
+        public decimal Virtual => Actual + EnCamino - PorArmar;
     }
 }

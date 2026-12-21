@@ -46,30 +46,25 @@
 </div>
 <div class="card border-0 shadow-sm mb-4">
 <div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Buscar proveedores</h2>
-<div class="row g-3">
-<div class="col-12 col-md-6">
+<h2 class="h5 fw-bold mb-3">Listado de proveedores</h2>
+<asp:Panel runat="server" CssClass="lista-herramientas" DefaultButton="btnBuscar" data-filtro-automatico="true">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="txtBuscar" CssClass="form-label" Text="Nombre, CUIT o teléfono" />
-<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control" MaxLength="150" Text="" />
+<asp:TextBox ID="txtBuscar" runat="server" CssClass="form-control form-control-sm" MaxLength="150" Text="" />
 </div>
-<div class="col-12 col-md-6">
+<div class="lista-campo">
 <asp:Label runat="server" AssociatedControlID="ddlFiltroEstado" CssClass="form-label" Text="Estado" />
-<asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="form-select">
+<asp:DropDownList ID="ddlFiltroEstado" runat="server" CssClass="form-select form-select-sm">
 <asp:ListItem Value="" Text="Todos" />
 <asp:ListItem Value="activo" Text="Activos" />
 <asp:ListItem Value="inactivo" Text="Inactivos" />
 </asp:DropDownList>
 </div>
+<div class="lista-acciones">
+<asp:Button ID="btnBuscar" runat="server" data-aplicar-filtro="true" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-sm btn-success"  />
+<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-sm btn-outline-secondary"  />
 </div>
-<div class="d-flex gap-2 mt-3">
-<asp:Button ID="btnBuscar" runat="server" Text="Buscar" OnClick="Buscar_Click" CssClass="btn btn-success"  />
-<asp:Button ID="btnLimpiar" runat="server" Text="Limpiar" OnClick="Limpiar_Click" CssClass="btn btn-outline-secondary"  />
-</div>
-</div>
-</div>
-<div class="card border-0 shadow-sm mb-4">
-<div class="card-body p-4">
-<h2 class="h5 fw-bold mb-3">Listado de proveedores</h2>
+</asp:Panel>
 <asp:Button ID="btnNuevo" runat="server" Text="Nuevo proveedor" OnClick="Nuevo_Click" CssClass="btn btn-success"  />
 <div class="table-responsive">
 <asp:GridView ID="gvProveedores" runat="server" AutoGenerateColumns="false" CssClass="table table-hover align-middle" GridLines="None" EmptyDataText="No hay registros para mostrar." OnRowCommand="Proveedores_Command" AllowPaging="true" PageSize="15" OnPageIndexChanging="gvProveedores_PageIndexChanging">

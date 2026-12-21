@@ -3,78 +3,61 @@
     Culture="es-AR" UICulture="es" %>
 
 <asp:Content ID="Body" ContentPlaceHolderID="MainContent" runat="server">
-    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+    <div class="panel-portada panel-portada--stock d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
         <div>
             <h1 class="h3 fw-bold mb-1">Panel de stock</h1>
-            <p class="text-secondary mb-0">Estado del inventario y actividad reciente.</p>
+            <p class="text-secondary mb-0">Inventario, pedidos abiertos y movimientos.</p>
         </div>
-        <a href='<%= ResolveUrl("~/Paginas/IngresoStock.aspx") %>' class="btn btn-success">
+        <% if (GestionDeStock.SeguridadWeb.PuedeVerIngresos) { %>
+<a href='<%= ResolveUrl("~/Paginas/IngresoStock.aspx") %>' class="btn btn-success">
             Registrar ingreso
         </a>
+<% } %>
     </div>
 
-    <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="alert alert-warning" role="alert">
-        No se pudo cargar el panel de stock. Volvé a cargar la página para reintentar.
+<asp:Panel runat="server" CssClass="lista-herramientas mt-3" DefaultButton="btnPeriodo" data-filtro-automatico="true">
+    <div>
+        <asp:Label runat="server" AssociatedControlID="txtDesde" CssClass="form-label" Text="Desde" />
+        <asp:TextBox ID="txtDesde" runat="server" TextMode="Date" CssClass="form-control form-control-sm" />
+    </div>
+    <div>
+        <asp:Label runat="server" AssociatedControlID="txtHasta" CssClass="form-label" Text="Hasta" />
+        <asp:TextBox ID="txtHasta" runat="server" TextMode="Date" CssClass="form-control form-control-sm" />
+    </div>
+    <asp:Button ID="btnPeriodo" runat="server" data-aplicar-filtro="true" Text="Aplicar período" OnClick="Periodo_Click" CssClass="btn btn-sm btn-success" />
+</asp:Panel>
+    <asp:Panel ID="pnlError" runat="server" Visible="false" CssClass="alert alert-warning mt-3" role="alert">
+        <asp:Literal ID="litError" runat="server" Mode="Encode" />
     </asp:Panel>
 
     <asp:PlaceHolder ID="phResumen" runat="server" Visible="false">
-        <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-3 g-3 mb-4">
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Productos activos</div>
-                        <div class="h3 fw-bold mb-1 "><asp:Literal ID="litTotalProductos" runat="server" /></div>
-                        <small class="text-secondary">Disponibles en el catálogo</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Stock bajo</div>
-                        <div class="h3 fw-bold mb-1 text-warning-emphasis"><asp:Literal ID="litStockBajo" runat="server" /></div>
-                        <small class="text-secondary">Con existencias, en el mínimo o por debajo</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Sin stock</div>
-                        <div class="h3 fw-bold mb-1 text-danger"><asp:Literal ID="litSinStock" runat="server" /></div>
-                        <small class="text-secondary">Productos activos con existencias agotadas</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Valor estimado del stock</div>
-                        <div class="h3 fw-bold mb-1 "><asp:Literal ID="litValorStock" runat="server" /></div>
-                        <small class="text-secondary">Existencias activas al costo actual</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Movimientos confirmados</div>
-                        <div class="h3 fw-bold mb-1 "><asp:Literal ID="litMovimientosRecientes" runat="server" /></div>
-                        <small class="text-secondary">Últimos siete días, incluido hoy</small>
-                    </div>
-                </div>
-            </div>
-            <div class="col">
-                <div class="card border-0 shadow-sm h-100">
-                    <div class="card-body">
-                        <div class="text-secondary mb-2">Proveedores activos</div>
-                        <div class="h3 fw-bold mb-1 "><asp:Literal ID="litProveedores" runat="server" /></div>
-                        <small class="text-secondary">Disponibles para registrar ingresos</small>
-                    </div>
-                </div>
-            </div>
+        <h2 class="h5 mb-3">Inventario actual</h2>
+        <div class="panel-graficos mb-4">
+            <asp:Literal ID="litPanelInventario" runat="server" />
+            <asp:Literal ID="litPanelPedidos" runat="server" />
+            <asp:Literal ID="litPanelMovimientos" runat="server" />
+            <asp:Literal ID="litPanelProyeccion" runat="server" />
         </div>
-
+        <section class="card border-0 shadow-sm mb-4">
+            <div class="card-body">
+                <h2 class="h5">Stock virtual</h2>
+                <p class="text-secondary">Stock actual + compras en camino − ventas por armar. Incluye todos los pedidos que siguen abiertos al consultar.</p>
+                <div class="table-responsive">
+                    <asp:GridView ID="gvProyeccion" runat="server" AutoGenerateColumns="false" GridLines="None"
+                        CssClass="table table-hover align-middle mb-0" EmptyDataText="No hay productos para proyectar.">
+                        <HeaderStyle CssClass="table-light" />
+                        <Columns>
+                            <asp:BoundField DataField="Codigo" HeaderText="Código" /><asp:BoundField DataField="Nombre" HeaderText="Producto" />
+                            <asp:TemplateField HeaderText="Estado"><ItemTemplate><%#: (bool)Eval("Activo") ? "Activo" : "Inactivo" %></ItemTemplate></asp:TemplateField>
+                            <asp:BoundField DataField="Actual" HeaderText="Actual" DataFormatString="{0:#,##0.###}" /><asp:BoundField DataField="EnCamino" HeaderText="En camino" DataFormatString="{0:#,##0.###}" /><asp:BoundField DataField="PorArmar" HeaderText="Por armar" DataFormatString="{0:#,##0.###}" />
+                            <asp:TemplateField HeaderText="Virtual"><ItemTemplate>
+                                <strong class='<%# (decimal)Eval("Virtual") <= 0m ? "estado estado--alerta" : "estado estado--bien" %>'><%#: Eval("Virtual","{0:#,##0.###}") %></strong>
+                            </ItemTemplate></asp:TemplateField>
+                        </Columns>
+                    </asp:GridView>
+                </div>
+            </div>
+        </section>
         <section class="card border-0 shadow-sm mb-4">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
@@ -82,9 +65,11 @@
                         <h2 class="h5 fw-bold mb-1">Prioridades de reposición</h2>
                         <p class="text-secondary mb-0">Hasta cinco productos activos. Primero aparecen los que no tienen stock.</p>
                     </div>
-                    <a href='<%= ResolveUrl("~/Paginas/Productos.aspx") %>' class="btn btn-outline-secondary btn-sm">
+                    <% if (GestionDeStock.SeguridadWeb.PuedeVerProductos) { %>
+<a href='<%= ResolveUrl("~/Paginas/Productos.aspx") %>' class="btn btn-outline-secondary btn-sm">
                         Ver productos
                     </a>
+<% } %>
                 </div>
                 <div class="table-responsive">
                     <asp:GridView ID="gvReposicion" runat="server" AutoGenerateColumns="false"
@@ -106,15 +91,18 @@
         <section class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
-                    <h2 class="h5 fw-bold mb-1">Últimos movimientos confirmados</h2>
-                    <a href='<%= ResolveUrl("~/Paginas/Movimientos.aspx") %>' class="btn btn-outline-secondary btn-sm">
+                    <div><h2 class="h5 fw-bold mb-1">Movimientos confirmados</h2>
+                    <p class="small text-secondary mb-0"><asp:Literal ID="litPeriodo" runat="server" Mode="Encode" /></p></div>
+                    <% if (GestionDeStock.SeguridadWeb.PuedeVerMovimientos) { %>
+<a href='<%= ResolveUrl("~/Paginas/Movimientos.aspx") %>' class="btn btn-outline-secondary btn-sm">
                         Ver historial de stock
                     </a>
+<% } %>
                 </div>
                 <div class="table-responsive">
                     <asp:GridView ID="gvMovimientos" runat="server" AutoGenerateColumns="false"
                         CssClass="table table-hover align-middle mb-0" GridLines="None"
-                        EmptyDataText="Todavía no hay movimientos confirmados.">
+                        EmptyDataText="No hay movimientos confirmados en el período seleccionado.">
                         <HeaderStyle CssClass="table-light" />
                         <Columns>
                             <asp:BoundField DataField="IdMovimiento" HeaderText="N.º" />
@@ -127,4 +115,5 @@
             </div>
         </section>
     </asp:PlaceHolder>
+<script src="<%= ((GestionDeStock.SiteMaster)Master).RecursoVersionado("~/Scripts/GraficosPanel.js") %>"></script>
 </asp:Content>

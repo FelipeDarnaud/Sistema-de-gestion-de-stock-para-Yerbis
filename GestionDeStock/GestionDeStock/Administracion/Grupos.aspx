@@ -5,15 +5,6 @@
 <%@ Assembly Name="System.Transactions, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089" %>
 <%@ Import Namespace="System.Transactions" %>
 <script runat="server">
-    // Se conservan como origen de la migracion de permisos, fuera del editor.
-    private static readonly HashSet<string> PermisosReemplazados = new HashSet<string>
-    {
-        "AGREGAR_CATALOGO_STOCK",
-        "EDITAR_CATALOGO_STOCK",
-        "ACTIVAR_DESACTIVAR_STOCK",
-        "AJUSTAR_INVENTARIO_STOCK"
-    };
-
     private readonly RolService roles = new RolService();
     private readonly RolPermisoService permisos = new RolPermisoService();
 
@@ -31,14 +22,15 @@
 
     private void Cargar()
     {
+        var catalogo = new PermisoService().Listar();
         gvGrupos.DataSource = roles.Listar().Where(r => r.Nombre != "Sistema").Select(r => new
         {
             r.IdRol, r.Nombre, r.Descripcion,
             Estado = r.Activo ? "Activo" : "Inactivo",
             Editable = r.Activo && !EsProtegido(r),
             Reactivable = !r.Activo && !EsProtegido(r),
-            Permisos = r.Nombre == SeguridadWeb.Admin ? "Acceso completo" :
-                string.Join(", ", permisos.ListarPermisosPorRol(r.IdRol).Where(p => !PermisosReemplazados.Contains(p.Nombre)).Select(p => p.Descripcion ?? p.Nombre))
+            Permisos = r.Nombre == SeguridadWeb.Admin ? "<span class=\"permisos-chip permisos-chip--completo\">Acceso completo</span>" :
+                CatalogoPermisosWeb.Resumen(catalogo, permisos.ListarPermisosPorRol(r.IdRol))
         }).ToList();
         gvGrupos.DataBind();
     }
@@ -49,53 +41,15 @@
             || string.Equals(rol.Nombre, "Sistema", StringComparison.OrdinalIgnoreCase);
     }
 
-    private CheckBoxList ListaDeModulo(string permiso)
-    {
-        switch (permiso)
-        {
-            case "STOCK":
-            case "REGISTRAR_INGRESOS_STOCK":
-            case "AGREGAR_PRODUCTOS_STOCK":
-            case "AGREGAR_PROVEEDORES_STOCK":
-            case "EDITAR_PRODUCTOS_STOCK":
-            case "EDITAR_PROVEEDORES_STOCK":
-            case "ACTIVAR_PRODUCTOS_STOCK":
-            case "ACTIVAR_PROVEEDORES_STOCK":
-            case "DESACTIVAR_PRODUCTOS_STOCK":
-            case "DESACTIVAR_PROVEEDORES_STOCK":
-            case "SUMAR_INVENTARIO_STOCK":
-            case "DESCONTAR_INVENTARIO_STOCK":
-            case "CONFIRMAR_INGRESOS_PENDIENTES_STOCK":
-                return listaStock;
-            case "VENTAS":
-            case "REGISTRAR_VENTAS":
-            case "AGREGAR_CLIENTES_VENTAS":
-            case "EXPORTAR_HISTORIAL_VENTAS":
-                return listaVentas;
-            default:
-                return listaOtros;
-        }
-    }
-
     private void Abrir(Rol rol)
     {
         ViewState["GrupoId"] = rol?.IdRol ?? 0;
         nombre.Text = rol?.Nombre ?? "";
         descripcion.Text = rol?.Descripcion ?? "";
-        var catalogo = new PermisoService().Listar().Where(p => !PermisosReemplazados.Contains(p.Nombre));
+        var catalogo = new PermisoService().Listar();
         var actuales = new HashSet<int>(rol == null ? Enumerable.Empty<int>() :
             permisos.ListarPermisosPorRol(rol.IdRol).Select(p => p.IdPermiso));
-        listaStock.Items.Clear();
-        listaVentas.Items.Clear();
-        listaOtros.Items.Clear();
-        foreach (var permiso in catalogo.OrderBy(p => p.Nombre == "STOCK" || p.Nombre == "VENTAS" ? 0 : 1)
-            .ThenBy(p => p.Descripcion))
-        {
-            var item = new ListItem(permiso.Descripcion ?? permiso.Nombre, permiso.IdPermiso.ToString());
-            item.Selected = actuales.Contains(permiso.IdPermiso);
-            ListaDeModulo(permiso.Nombre).Items.Add(item);
-        }
-        otros.Visible = listaOtros.Items.Count > 0;
+        arbolPermisos.Text = CatalogoPermisosWeb.Arbol(catalogo, actuales);
         editor.Visible = true;
     }
 
@@ -138,12 +92,20 @@
     {
         Ejecutar(() =>
         {
-            int id = (int)(ViewState["GrupoId"] ?? 0);
+            if (!editor.Visible || !(ViewState["GrupoId"] is int id))
+                throw new InvalidOperationException("Volvé a abrir el editor del grupo.");
             var elegido = new Rol { Nombre = nombre.Text.Trim(), Descripcion = descripcion.Text, Activo = true };
+            var catalogo = new PermisoService().Listar().Where(CatalogoPermisosWeb.Editable).ToList();
+            var habilitados = new HashSet<int>(catalogo.Select(p => p.IdPermiso));
+            var seleccion = new HashSet<int>();
+            foreach (string valor in Request.Form.GetValues("permisoGrupo") ?? new string[0])
+            {
+                if (!int.TryParse(valor, out int permiso) || !habilitados.Contains(permiso))
+                    throw new ArgumentException("La selección contiene un permiso que ya no está disponible.");
+                seleccion.Add(permiso);
+            }
+            arbolPermisos.Text = CatalogoPermisosWeb.Arbol(catalogo, seleccion);
             if (EsProtegido(elegido)) throw new ArgumentException("Ese nombre está reservado.");
-            var seleccion = listaStock.Items.Cast<ListItem>().Concat(listaVentas.Items.Cast<ListItem>())
-                .Concat(listaOtros.Items.Cast<ListItem>()).Where(i => i.Selected)
-                .Select(i => int.Parse(i.Value)).ToList();
             using (var transaccion = new TransactionScope())
             {
                 if (id == 0) id = roles.Agregar(elegido);
@@ -155,7 +117,7 @@
                     elegido.IdRol = id;
                     roles.Modificar(elegido);
                 }
-                var actuales = permisos.ListarPermisosPorRol(id).Where(p => !PermisosReemplazados.Contains(p.Nombre))
+                var actuales = permisos.ListarPermisosPorRol(id).Where(CatalogoPermisosWeb.Editable)
                     .Select(p => p.IdPermiso).ToList();
                 foreach (int permiso in actuales.Except(seleccion)) permisos.Quitar(id, permiso);
                 foreach (int permiso in seleccion.Except(actuales)) permisos.Asignar(id, permiso);
@@ -189,7 +151,7 @@
                 <Columns>
                     <asp:BoundField DataField="Nombre" HeaderText="Grupo" />
                     <asp:BoundField DataField="Descripcion" HeaderText="Descripción" />
-                    <asp:BoundField DataField="Permisos" HeaderText="Permisos" />
+                    <asp:TemplateField HeaderText="Accesos"><ItemTemplate><%# Eval("Permisos") %></ItemTemplate></asp:TemplateField>
                     <asp:BoundField DataField="Estado" HeaderText="Estado" />
                     <asp:TemplateField HeaderText="Acciones"><ItemTemplate>
                         <asp:LinkButton runat="server" Text="Editar" CssClass="btn btn-sm btn-outline-secondary" CommandName="EditarGrupo"
@@ -211,29 +173,14 @@
             <asp:TextBox ID="nombre" runat="server" CssClass="form-control mb-3" MaxLength="80" />
             <asp:Label runat="server" AssociatedControlID="descripcion" Text="Descripción" CssClass="form-label" />
             <asp:TextBox ID="descripcion" runat="server" CssClass="form-control mb-3" MaxLength="250" />
-            <p class="text-muted mb-3">El acceso a cada módulo habilita la consulta. Marcá las acciones que el grupo puede realizar dentro del módulo.</p>
-            <div class="row g-3 mb-3">
-                <div class="col-12 col-lg-6">
-                    <fieldset class="border rounded p-3 h-100">
-                        <legend class="h6 float-none w-auto px-1">Stock</legend>
-                        <asp:CheckBoxList ID="listaStock" runat="server" RepeatLayout="UnorderedList" CssClass="list-unstyled mb-0" />
-                    </fieldset>
-                </div>
-                <div class="col-12 col-lg-6">
-                    <fieldset class="border rounded p-3 h-100">
-                        <legend class="h6 float-none w-auto px-1">Ventas</legend>
-                        <asp:CheckBoxList ID="listaVentas" runat="server" RepeatLayout="UnorderedList" CssClass="list-unstyled mb-0" />
-                    </fieldset>
-                </div>
-            </div>
-            <asp:PlaceHolder ID="otros" runat="server">
-                <fieldset class="border rounded p-3 mb-3">
-                    <legend class="h6 float-none w-auto px-1">Otros permisos</legend>
-                    <asp:CheckBoxList ID="listaOtros" runat="server" RepeatLayout="UnorderedList" CssClass="list-unstyled mb-0" />
-                </fieldset>
-            </asp:PlaceHolder>
+            <h2 class="h5 mt-4">Permisos del grupo</h2>
+            <p class="text-secondary">Abrí un módulo para elegir pantallas y acciones, o marcá todos los permisos de una rama.</p>
+            <asp:Literal ID="arbolPermisos" runat="server" />
+            <div class="mt-3">
             <asp:Button ID="guardar" runat="server" Text="Guardar grupo" CssClass="btn btn-success" OnClick="Guardar_Click" />
             <asp:Button runat="server" Text="Cancelar" CssClass="btn btn-outline-secondary" OnClick="Cancelar_Click" />
+            </div>
         </div>
     </asp:Panel>
+<script src="<%= ((GestionDeStock.SiteMaster)Master).RecursoVersionado("~/Scripts/PermisosGrupos.js") %>"></script>
 </asp:Content>

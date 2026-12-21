@@ -33,6 +33,35 @@ namespace negocio.Repositorios.Clientes
             return lista;
         }
 
+        public List<Cliente> BuscarActivos(string texto)
+        {
+            var clientes = new List<Cliente>();
+            using (var datos = new AccesoDatos())
+            {
+                datos.setearConsulta(@"
+SELECT TOP (11) IdCliente, Nombre, Apellido, Documento
+FROM dbo.Clientes
+WHERE Activo=1 AND (
+    CHARINDEX(@Texto, CONCAT(Nombre, N' ', Apellido) COLLATE Latin1_General_100_CI_AI)>0
+    OR CHARINDEX(@Texto, Documento COLLATE Latin1_General_100_CI_AI)>0
+)
+ORDER BY Nombre, Apellido, IdCliente;");
+                datos.setearParametro("@Texto", texto);
+                datos.ejecutarLectura();
+                while (datos.Lector.Read())
+                {
+                    var fila = datos.Lector;
+                    clientes.Add(new Cliente {
+                        IdCliente = fila.GetInt32(0),
+                        Nombre = fila.GetString(1),
+                        Apellido = fila.IsDBNull(2) ? "" : fila.GetString(2),
+                        Documento = fila.IsDBNull(3) ? null : fila.GetString(3)
+                    });
+                }
+            }
+            return clientes;
+        }
+
         public Cliente ObtenerPorId(int id)
         {
             Cliente cliente = null;
